@@ -13,7 +13,20 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 ## Known limitation
 - Six-category compression: LIB vs NAT contests, multiple independents and OTH finalists are merged at category level (e.g. Wagga Wagga 2023, Port Macquarie, Cessnock).
 
+## App (added 5 Dec 2026)
+- `streamlit run nsw_app.py`: statewide primaries go to seat primaries, then the OPV count. Shows seats, regions (12 Parliament regions) and a seat-by-seat count trace. Deterministic only.
+- `SRC/nsw_model.py`: reuses the unchanged Victorian `build_corrected_primary_table` (additive PVI + ON index, raked to the 93-seat mean).
+- `tools/nsw_build_inputs.py` builds `data/nsw/NSW_PRIMARY_INPUTS.csv` and `NSW_DEFAULT_TARGETS.csv` (2023 seat means).
+- `nsw_sync_from_sheets.py`: read-only refresh of SEAT HELPER from the NSW sheet, then rebuilds the inputs. **Untested**: it needs credentials.json and view access for the service account.
+- At default (2023) targets, 92/93 seats match the 2023 winners (Holsworthy flips by 0.05 pp because ON is spread to all seats); ALP 2PP 53.8% vs official 54.0%.
+
+## Provisional input choices (need review)
+- PVI comes from 2023 only (no 75/25 two-election weighting on current boundaries).
+- ON geography comes from the 2023 LC One Nation (group Q) ATL share by district (`data/nsw/nsw2023_lc_atl_by_district.csv`, from NSWEC `SGE 2023 LC Final Votes.xlsx`). ON alpha is 0.8, copied from the Victorian PARAMS.
+- Seat-mean calibration (Victorian R-06 denominator issue) is kept; the app also shows formal-weighted figures.
+- Seat types come from the proposed density/region rule in the sheet's SEAT HELPER.
+
 ## Not done yet
-NSW Streamlit entrypoint, NSW sheet sync, primary-vote pipeline/regions, forecast wiring.
+Seat adjustments (retirements, sophomore), ON donor geography, candidate fields, 2027 nominations, Monte Carlo forecast, upper house.
 
 Tests: `PYTHONHASHSEED=0 python -B -m unittest discover -s TestsNSW`

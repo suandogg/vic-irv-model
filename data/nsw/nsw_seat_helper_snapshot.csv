@@ -1,0 +1,94 @@
+district,region,seat_type,current_party,held_by,retiring_2027
+Albury,Riverina & South East NSW,Regional,LIB,LNP,False
+Auburn,Blacktown-Parramatta,Middle Ring,ALP,ALP,False
+Badgerys Creek,South West Sydney,Outer Metro,LIB,LNP,True
+Ballina,North Coast,Regional,GRN,GRN,True
+Balmain,Eastern/Inner Sydney,Inner Metro,GRN,GRN,False
+Bankstown,Southern Sydney,Inner Metro,ALP,ALP,False
+Barwon,North West NSW,Regional,IND,IND,False
+Bathurst,North West NSW,Regional,NAT,LNP,False
+Bega,Riverina & South East NSW,Regional,ALP,ALP,False
+Blacktown,Blacktown-Parramatta,Middle Ring,ALP,ALP,False
+Blue Mountains,North West Sydney,Metro Fringe,ALP,ALP,False
+Cabramatta,South West Sydney,Middle Ring,ALP,ALP,False
+Camden,South West Sydney,Outer Metro,ALP,ALP,False
+Campbelltown,South West Sydney,Outer Metro,ALP,ALP,False
+Canterbury,Southern Sydney,Inner Metro,ALP,ALP,False
+Castle Hill,North West Sydney,Outer Metro,LIB,LNP,False
+Cessnock,Hunter,Regional,ALP,ALP,False
+Charlestown,Hunter,Provincial,ALP,ALP,False
+Clarence,North Coast,Regional,NAT,LNP,False
+Coffs Harbour,North Coast,Regional,NAT,LNP,False
+Coogee,Eastern/Inner Sydney,Inner Metro,ALP,ALP,False
+Cootamundra,Riverina & South East NSW,Regional,NAT,LNP,False
+Cronulla,Southern Sydney,Outer Metro,LIB,LNP,True
+Davidson,Northern Sydney,Outer Metro,LIB,LNP,False
+Drummoyne,Eastern/Inner Sydney,Middle Ring,LIB,LNP,False
+Dubbo,North West NSW,Regional,NAT,LNP,False
+East Hills,Southern Sydney,Middle Ring,ALP,ALP,False
+Epping,Blacktown-Parramatta,Middle Ring,LIB,LNP,False
+Fairfield,South West Sydney,Middle Ring,ALP,ALP,False
+Gosford,Central Coast,Regional,ALP,ALP,False
+Goulburn,Riverina & South East NSW,Regional,LIB,LNP,False
+Granville,Blacktown-Parramatta,Middle Ring,ALP,ALP,False
+Hawkesbury,North West Sydney,Metro Fringe,LIB,LNP,False
+Heathcote,Southern Sydney,Metro Fringe,ALP,ALP,False
+Heffron,Eastern/Inner Sydney,Middle Ring,ALP,ALP,False
+Holsworthy,South West Sydney,Outer Metro,LIB,LNP,False
+Hornsby,Northern Sydney,Metro Fringe,LIB,LNP,False
+Keira,Illawarra Shoalhaven,Provincial,ALP,ALP,False
+Kellyville,North West Sydney,Middle Ring,LIB,LNP,True
+Kiama,Illawarra Shoalhaven,Regional,ALP,ALP,False
+Kogarah,Southern Sydney,Inner Metro,ALP,ALP,False
+Lake Macquarie,Hunter,Provincial,IND,IND,False
+Lane Cove,Northern Sydney,Middle Ring,LIB,LNP,False
+Leppington,South West Sydney,Outer Metro,ALP,ALP,False
+Lismore,North Coast,Regional,ALP,ALP,False
+Liverpool,South West Sydney,Middle Ring,ALP,ALP,False
+Londonderry,North West Sydney,Outer Metro,ALP,ALP,False
+Macquarie Fields,South West Sydney,Outer Metro,ALP,ALP,False
+Maitland,Hunter,Provincial,ALP,ALP,False
+Manly,Northern Sydney,Middle Ring,LIB,LNP,True
+Maroubra,Eastern/Inner Sydney,Middle Ring,ALP,ALP,False
+Miranda,Southern Sydney,Middle Ring,LIB,LNP,False
+Monaro,Riverina & South East NSW,Regional,ALP,ALP,False
+Mount Druitt,Blacktown-Parramatta,Middle Ring,ALP,ALP,False
+Murray,Riverina & South East NSW,Regional,IND,IND,False
+Myall Lakes,North Coast,Regional,NAT,LNP,False
+Newcastle,Hunter,Provincial,ALP,ALP,False
+Newtown,Eastern/Inner Sydney,Inner Metro,GRN,GRN,False
+North Shore,Northern Sydney,Middle Ring,LIB,LNP,False
+Northern Tablelands,North West NSW,Regional,NAT,LNP,False
+Oatley,Southern Sydney,Middle Ring,LIB,LNP,True
+Orange,North West NSW,Regional,IND,IND,False
+Oxley,North Coast,Regional,NAT,LNP,False
+Parramatta,Blacktown-Parramatta,Middle Ring,ALP,ALP,False
+Penrith,North West Sydney,Outer Metro,ALP,ALP,False
+Pittwater,Northern Sydney,Outer Metro,IND,IND,False
+Port Macquarie,North Coast,Regional,LIB,LNP,False
+Port Stephens,Hunter,Regional,ALP,ALP,False
+Prospect,Blacktown-Parramatta,Outer Metro,ALP,ALP,True
+Riverstone,Blacktown-Parramatta,Middle Ring,ALP,ALP,False
+Rockdale,Southern Sydney,Middle Ring,ALP,ALP,False
+Ryde,Northern Sydney,Middle Ring,LIB,LNP,True
+Shellharbour,Illawarra Shoalhaven,Provincial,ALP,ALP,False
+South Coast,Illawarra Shoalhaven,Regional,ALP,ALP,False
+Strathfield,Eastern/Inner Sydney,Inner Metro,ALP,ALP,False
+Summer Hill,Eastern/Inner Sydney,Inner Metro,ALP,ALP,False
+Swansea,Hunter,Provincial,ALP,ALP,False
+Sydney,Eastern/Inner Sydney,Inner Metro,IND,IND,False
+Tamworth,North West NSW,Regional,NAT,LNP,False
+Terrigal,Central Coast,Provincial,LIB,LNP,False
+The Entrance,Central Coast,Provincial,ALP,ALP,False
+Tweed,North Coast,Regional,NAT,LNP,False
+Upper Hunter,Hunter,Regional,NAT,LNP,False
+Vaucluse,Eastern/Inner Sydney,Middle Ring,LIB,LNP,False
+Wagga Wagga,Riverina & South East NSW,Regional,IND,IND,False
+Wahroonga,Northern Sydney,Middle Ring,LIB,LNP,True
+Wakehurst,Northern Sydney,Outer Metro,IND,IND,False
+Wallsend,Hunter,Provincial,ALP,ALP,True
+Willoughby,Northern Sydney,Middle Ring,LIB,LNP,False
+Winston Hills,Blacktown-Parramatta,Middle Ring,LIB,LNP,True
+Wollondilly,South West Sydney,Metro Fringe,IND,IND,False
+Wollongong,Illawarra Shoalhaven,Provincial,ALP,ALP,False
+Wyong,Central Coast,Provincial,ALP,ALP,True
