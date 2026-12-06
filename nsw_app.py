@@ -24,9 +24,22 @@ st.caption(
 
 with st.sidebar:
     st.header("Statewide primaries (%)")
-    st.caption("Calibrated as the 93-seat mean, as in the Victorian model. Defaults are 2023 seat means.")
-    defaults = default_targets()
-    targets = {p: st.number_input(p, 0.0, 100.0, float(defaults[p]), 0.1, key=f"t_{p}") for p in PARTIES}
+    st.caption("Calibrated as the 93-seat mean, as in the Victorian model (polls are statewide formal-vote shares: R-06).")
+    from datetime import date as _date
+    from SRC.nsw_polls import aggregate, load_polls, model_targets
+    source = st.radio("Starting primaries", ["2023 result (seat means)", "NSW poll aggregate"],
+                      help="Poll aggregate: Victorian website method ported to NSW (21-day half-life, "
+                           "sqrt(n) weights, equal IND/OTH split). Provisional; see data/nsw/NSW_POLLS.csv.")
+    if source == "NSW poll aggregate":
+        asof = st.date_input("Poll aggregate as of", _date.today())
+        agg = aggregate(load_polls(), asof)
+        if agg["values"] is None:
+            st.error("No eligible polls at that date."); st.stop()
+        defaults = {p: round(v, 1) for p, v in model_targets(agg["values"]).items()}
+        st.caption(f"{agg['poll_count']} eligible polls; latest fieldwork {agg['latest_fieldwork']}.")
+    else:
+        defaults = default_targets()
+    targets = {p: st.number_input(p, 0.0, 100.0, float(defaults[p]), 0.1, key=f"t_{p}_{source}") for p in PARTIES}
     total = sum(targets.values())
     st.write(f"Total: **{total:.1f}%**" + ("" if abs(total - 100) < 0.05 else " (rescaled to 100)"))
     st.header("Seat adjustments")

@@ -47,7 +47,19 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - Outputs: seat ranges, P(majority) (47 seats), P(most seats), hung parliament, seat win probabilities and median ALP 2PP. No coalition/support arithmetic (Victorian R-07 is still open).
 - Speed is about 0.1 s per draw on the Cowork VM (200 draws ≈ 20 s).
 
+## Polls (added 6 Dec 2026)
+- `data/nsw/NSW_POLLS.csv`: 35 NSW state voting-intention rows, May 2023 to Nov 2026. Sources are the Wikipedia opinion-polling page and Poll Bludger for the two November 2026 polls. Where IND+OTH was not reported, it is derived as 100 minus the reported parties (noted per row).
+- `SRC/nsw_polls.py` ports the Victorian website method `weighted-primary-v2-inclusive`: 21-day half-life, sqrt(n), ON + IND/OTH as one remainder, ON only from polls that report it, no house effects.
+  - Eligibility follows the Victorian federal rule (ALP/LNP/GRN reported, total 98–102, sample size known).
+  - Model targets split IND/OTH equally (the Victorian approved split; provisional for NSW).
+- Aggregate at 6 Dec 2026, from 28 eligible polls with the two November polls carrying about 89% of the weight: ALP 30.0, LNP 23.4, GRN 13.7, ON 24.4, IND+OTH 8.6. Stable for half-lives of 7–90 days.
+- The app has a "Starting primaries" choice: 2023 result (default) or the NSW poll aggregate as of a date.
+- **Review before use:**
+  - Polls are statewide formal-vote shares, while the model calibrates to the 93-seat mean (R-06).
+  - The equal split puts IND at about 4.3% against 8.8% in 2023, and IND seats fall from 9 to 4 centrally. Statewide polls likely understate local independents.
+  - ON at about 24% is far beyond the 2023 evidence (1.8%, 17 seats) for both ON geography and ON preference flows.
+
 ## Not done yet
-ON donor geography, candidate fields, 2027 nominations, NSW polling inputs, upper house.
+ON donor geography, candidate fields, 2027 nominations, upper house.
 
 Tests: `PYTHONHASHSEED=0 python -B -m unittest discover -s TestsNSW`
