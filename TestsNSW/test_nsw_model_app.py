@@ -27,8 +27,10 @@ class NswModelTests(unittest.TestCase):
             self.assertAlmostEqual(seats[p].mean(), t[p] / tot, places=9)
 
     def test_default_targets_reproduce_2023_winners(self):
+        # 2023 replay: no 2027 seat adjustments or by-election blending.
         act = pd.read_csv(ROOT / "data/nsw/nsw2023_la_results_by_district.csv")
-        m = self.res.merge(act[["district", "winner_cat"]], on="district")
+        replay, _ = run_scenario(default_targets(), evidence=self.ev, use_adjustments=False, byelection_weight=0)
+        m = replay.merge(act[["district", "winner_cat"]], on="district")
         self.assertGreaterEqual(int((m.winner == m.winner_cat).sum()), 92)
 
     def test_summary_seats_total_93(self):
@@ -75,3 +77,34 @@ class NswAdjustmentTests(unittest.TestCase):
         a = project_primaries(load_inputs(), t, adjustments=load_adjustments(), retirement_pp=0, sophomore_pp=0)
         b = project_primaries(load_inputs(), t)
         self.assertLess(float((a[PARTIES] - b[PARTIES]).abs().max().max()), 1e-9)
+
+
+class NswByElectionTests(unittest.TestCase):
+    def test_zero_weight_leaves_inputs_unchanged(self):
+        from SRC.nsw_model import apply_byelection_blend
+        inp = load_inputs()
+        self.assertTrue(apply_byelection_blend(inp, 0).equals(inp))
+
+    def test_full_weight_matches_rescaled_byelection_for_common_parties(self):
+        from SRC.nsw_model import apply_byelection_blend, load_byelections
+        inp = load_inputs(); out = apply_byelection_blend(inp, 1.0)
+        by = load_byelections(); row = out[out.district == "Pittwater"].iloc[0]
+        r23 = inp[inp.district == "Pittwater"].iloc[0]
+        common = ["LNP", "IND", "OTH"]
+        scale = sum(r23[f"{p}_2023"] for p in common)
+        ind_by = float(by[(by.district == "Pittwater") & (by.category == "IND")].share.iloc[0])
+        self.assertAlmostEqual(row["IND_pvi"] + inp["IND_2023"].mean(), ind_by * scale, places=9)
+        # ALP and GRN did not stand at the by-election: unchanged
+        self.assertEqual(row["ALP_pvi"], r23["ALP_pvi"])
+        self.assertEqual(row["GRN_pvi"], r23["GRN_pvi"])
+
+    def test_other_seats_untouched(self):
+        from SRC.nsw_model import apply_byelection_blend
+        inp = load_inputs(); out = apply_byelection_blend(inp, 0.5)
+        mask = ~inp.district.isin(["Kiama", "Pittwater"])
+        self.assertTrue(out[mask].equals(inp[mask]))
+
+    def test_default_holders_retained(self):
+        res, _ = run_scenario(default_targets())
+        w = dict(zip(res.district, res.winner))
+        self.assertEqual(w["Kiama"], "ALP"); self.assertEqual(w["Pittwater"], "IND")

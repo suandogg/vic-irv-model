@@ -25,14 +25,55 @@ DEFAULT_ON_ALPHA = 0.8  # Victorian PARAMS value; NSW ON_strength source differs
 DEFAULT_RETIREMENT_PP = 1.0
 DEFAULT_SOPHOMORE_PP = 1.0
 
-# Seats where the 2023-based seat lean carries a personal vote that has moved
-# or may be absent in 2027.  Flagged only: no numbers assumed.
+# By-election seat changes (decision NSW-D5): blend the by-election result into
+# the 2023 seat baseline with a discount for by-election effects.
+BYELECTION_SEATS = ("Kiama", "Pittwater")
+DEFAULT_BYELECTION_WEIGHT = 0.5  # provisional judgement: share of the by-election movement kept
+PVI_PARTIES = ["ALP", "LNP", "GRN", "IND", "OTH"]
+
 FIELD_WARNINGS = {
-    "Kiama": "2023 IND vote was Gareth Ward's (resigned 2025; ALP won the by-election). "
-             "The 2023 lean still gives IND a large share unless a 2027 field adjustment is set.",
-    "Pittwater": "Seat changed LIB to IND at the 2024 by-election (Jacqui Scruby). "
-                 "The 2023 lean reflects her 2023 run as a challenger.",
+    "Kiama": "Seat baseline blends 2023 (Ward IND 38.8%) with the 2025 by-election (ALP gain). "
+             "Some of Ward's personal vote remains in the IND lean at weights below 1.",
+    "Pittwater": "Seat baseline blends 2023 with the 2024 by-election (IND gain). ALP and GRN did not "
+                 "stand at the by-election, so their 2023 shares are kept unchanged.",
 }
+
+
+def load_byelections() -> pd.DataFrame:
+    b = pd.read_csv(NSW_DATA / "nsw_byelection_primaries.csv")
+    return (b.groupby(["district", "category"])["votes"].sum()
+             / b.groupby("district")["votes"].sum()).rename("share").reset_index()
+
+
+def apply_byelection_blend(inputs: pd.DataFrame, weight: float = DEFAULT_BYELECTION_WEIGHT,
+                           byelections: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Blend by-election primaries into the 2023 baseline of the seat-change seats.
+
+    Only parties that stood at both elections are blended.  By-election shares
+    are first rescaled to those parties' combined 2023 share, so votes of
+    parties absent from the by-election (e.g. ALP and GRN in Pittwater) are not
+    reallocated.  ON is not blended (its seat geography comes from the LC).
+    PVIs are recomputed against the unchanged 2023 93-seat means.
+    """
+    weight = max(0.0, min(1.0, float(weight)))
+    out = inputs.copy()
+    if weight == 0:
+        return out
+    by = byelections if byelections is not None else load_byelections()
+    means = {p: float(inputs[f"{p}_2023"].mean()) for p in PVI_PARTIES}
+    for seat in BYELECTION_SEATS:
+        idx = out.index[out["district"] == seat]
+        if len(idx) == 0:
+            continue
+        i = idx[0]
+        sby = dict(zip(by.loc[by.district == seat, "category"], by.loc[by.district == seat, "share"]))
+        s23 = {p: float(out.at[i, f"{p}_2023"]) for p in PVI_PARTIES}
+        common = [p for p in PVI_PARTIES if s23[p] > 0 and sby.get(p, 0) > 0]
+        scale = sum(s23[p] for p in common) / sum(sby[p] for p in common)
+        for p in common:
+            blended = s23[p] + weight * (sby[p] * scale - s23[p])
+            out.at[i, f"{p}_pvi"] = blended - means[p]
+    return out
 
 
 def load_inputs() -> pd.DataFrame:
@@ -64,8 +105,9 @@ def project_primaries(inputs: pd.DataFrame, targets: dict[str, float],
 def run_scenario(targets: dict[str, float], on_alpha: float = DEFAULT_ON_ALPHA,
                  shrinkage_k: float = DEFAULT_SHRINKAGE_K, evidence: BallotEvidence | None = None,
                  use_adjustments: bool = True, retirement_pp: float = DEFAULT_RETIREMENT_PP,
-                 sophomore_pp: float = DEFAULT_SOPHOMORE_PP, return_diagnostics: bool = False):
-    inputs = load_inputs()
+                 sophomore_pp: float = DEFAULT_SOPHOMORE_PP, return_diagnostics: bool = False,
+                 byelection_weight: float = DEFAULT_BYELECTION_WEIGHT):
+    inputs = apply_byelection_blend(load_inputs(), byelection_weight)
     seats, diag = project_primaries(inputs, targets, on_alpha,
                                     adjustments=load_adjustments() if use_adjustments else None,
                                     retirement_pp=retirement_pp, sophomore_pp=sophomore_pp,
