@@ -1,0 +1,41 @@
+district,party,retiring_incumbent,first_re_election,retirement_penalty_pp,sophomore_bonus_pp,candidate_strength_pp,manual_adjustment_pp,enabled,notes
+Badgerys Creek,LNP,True,False,,,,,True,retiring 2027
+Ballina,GRN,True,False,,,,,True,retiring 2027
+Balmain,GRN,False,True,,,,,True,"first re-election (Kobi Shetty, elected 2023)"
+Cabramatta,ALP,False,True,,,,,True,"first re-election (Tri Vo, elected 2023)"
+Camden,ALP,False,True,,,,,True,"first re-election (Sally Quinnell, elected 2023)"
+Castle Hill,LNP,False,True,,,,,True,"first re-election (Mark Hodges, elected 2023)"
+Clarence,LNP,False,True,,,,,True,"first re-election (Richie Williamson, elected 2023)"
+Cronulla,LNP,True,False,,,,,True,retiring 2027
+Davidson,LNP,False,True,,,,,True,"first re-election (Matt Cross, elected 2023)"
+Drummoyne,LNP,False,True,,,,,True,"first re-election (Stephanie Di Pasqua, elected 2023)"
+East Hills,ALP,False,True,,,,,True,"first re-election (Kylie Wilkinson, elected 2023)"
+Epping,LNP,False,True,,,,,True,"first re-election (Monica Tudehope, elected 2024 by-election)"
+Fairfield,ALP,False,True,,,,,True,"first re-election (David Saliba, elected 2023)"
+Heathcote,ALP,False,True,,,,,True,"first re-election (Maryanne Stuart, elected 2023)"
+Holsworthy,LNP,False,True,,,,,True,"first re-election (Tina Ayyad, elected 2023)"
+Hornsby,LNP,False,True,,,,,True,"first re-election (James Wallace, elected 2024 by-election)"
+Kellyville,LNP,True,False,,,,,True,retiring 2027
+Kiama,ALP,False,True,,,,,True,"first re-election (Katelin McInerney, elected 2025 by-election (seat change IND to ALP))"
+Leppington,ALP,False,True,,,,,True,"first re-election (Nathan Hagarty, elected 2023)"
+Liverpool,ALP,False,True,,,,,True,"first re-election (Charishma Kaliyanda, elected 2023)"
+Manly,LNP,True,False,,,,,True,retiring 2027
+Myall Lakes,LNP,False,True,,,,,True,"first re-election (Tanya Thompson, elected 2023)"
+Northern Tablelands,LNP,False,True,,,,,True,"first re-election (Brendan Moylan, elected 2024 by-election)"
+Oatley,LNP,True,False,,,,,True,retiring 2027
+Oxley,LNP,False,True,,,,,True,"first re-election (Michael Kemp, elected 2023)"
+Parramatta,ALP,False,True,,,,,True,"first re-election (Donna Davis, elected 2023)"
+Penrith,ALP,False,True,,,,,True,"first re-election (Karen McKeown, elected 2023)"
+Pittwater,IND,False,True,,,,,True,"first re-election (Jacqui Scruby, elected 2024 by-election (seat change LIB to IND))"
+Port Macquarie,LNP,False,True,,,,,True,"first re-election (Robert Dwyer, elected 2025 by-election)"
+Prospect,ALP,True,False,,,,,True,retiring 2027
+Riverstone,ALP,False,True,,,,,True,"first re-election (Warren Kirby, elected 2023)"
+Ryde,LNP,True,False,,,,,True,retiring 2027
+South Coast,ALP,False,True,,,,,True,"first re-election (Liza Butler, elected 2023)"
+Vaucluse,LNP,False,True,,,,,True,"first re-election (Kellie Sloane, elected 2023)"
+Wahroonga,LNP,True,False,,,,,True,retiring 2027
+Wakehurst,IND,False,True,,,,,True,"first re-election (Michael Regan, elected 2023)"
+Wallsend,ALP,True,False,,,,,True,retiring 2027
+Winston Hills,LNP,True,False,,,,,True,retiring 2027
+Wollondilly,IND,False,True,,,,,True,"first re-election (Judy Hannan, elected 2023)"
+Wyong,ALP,True,False,,,,,True,retiring 2027

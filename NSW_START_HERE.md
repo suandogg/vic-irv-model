@@ -26,7 +26,13 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - Seat-mean calibration (Victorian R-06 denominator issue) is kept; the app also shows formal-weighted figures.
 - Seat types come from the proposed density/region rule in the sheet's SEAT HELPER.
 
+## Seat adjustments (added 6 Dec 2026)
+- `data/nsw/NSW_SEAT_ADJUSTMENTS.csv` (built by `tools/nsw_build_adjustments.py`): 12 retirements and 28 first re-elections. First re-election means current members first elected in 2023 or at a 2024–25 by-election (Victorian convention: any first-term member). Ryde's first-term member is retiring, so only the retirement applies. Steve Whan (Monaro, returned 2023) is not counted.
+- Applied with the unchanged Victorian `apply_seat_primary_adjustments`. Defaults are 1.0 pp each (Victorian PARAMS values), provisional for NSW and editable in the app.
+- Source for first-elected years: Wikipedia, Members of the NSW Legislative Assembly 2023–2027 (`data/nsw/nsw_members_first_elected.csv`).
+- **Unresolved:** Kiama and Pittwater changed hands at by-elections. The 2023-based lean still projects IND in Kiama and LNP in Pittwater at default targets. Flagged in the app; no numbers assumed.
+
 ## Not done yet
-Seat adjustments (retirements, sophomore), ON donor geography, candidate fields, 2027 nominations, Monte Carlo forecast, upper house.
+ON donor geography, candidate fields, 2027 nominations, Monte Carlo forecast, upper house.
 
 Tests: `PYTHONHASHSEED=0 python -B -m unittest discover -s TestsNSW`

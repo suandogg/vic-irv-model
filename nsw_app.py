@@ -8,7 +8,8 @@ import pandas as pd
 import streamlit as st
 
 from SRC.constants import PARTIES
-from SRC.nsw_model import DEFAULT_ON_ALPHA, default_targets, run_scenario, seat_trace, statewide_summary
+from SRC.nsw_model import (DEFAULT_ON_ALPHA, DEFAULT_RETIREMENT_PP, DEFAULT_SOPHOMORE_PP, FIELD_WARNINGS,
+                           default_targets, run_scenario, seat_trace, statewide_summary)
 from SRC.nsw_opv import DEFAULT_SHRINKAGE_K
 
 NSW_SHEET_ID = "1Te3Z83JjV3MxXvWZvH0OQ-2tWqcPwNPnhwSJLJdfang"
@@ -17,7 +18,7 @@ MAJORITY = 47
 st.set_page_config(page_title="NSW 2027 · PRISM testing", layout="wide")
 st.title("NSW 2027 · PRISM testing")
 st.caption(
-    "Development build. Deterministic central count only: no simulations, seat adjustments, "
+    "Development build. Deterministic central count only: no simulations, "
     "candidate fields or polling. Optional preferential count with exhaustion from 2023 NSWEC ballot data."
 )
 
@@ -28,6 +29,11 @@ with st.sidebar:
     targets = {p: st.number_input(p, 0.0, 100.0, float(defaults[p]), 0.1, key=f"t_{p}") for p in PARTIES}
     total = sum(targets.values())
     st.write(f"Total: **{total:.1f}%**" + ("" if abs(total - 100) < 0.05 else " (rescaled to 100)"))
+    st.header("Seat adjustments")
+    use_adj = st.checkbox("Apply retirements and first re-elections", True)
+    ret_pp = st.number_input("Retirement penalty (pp)", 0.0, 10.0, DEFAULT_RETIREMENT_PP, 0.25, disabled=not use_adj)
+    soph_pp = st.number_input("First re-election bonus (pp)", 0.0, 10.0, DEFAULT_SOPHOMORE_PP, 0.25, disabled=not use_adj)
+    st.caption("Defaults copied from the Victorian model; provisional for NSW.")
     with st.expander("Provisional settings"):
         on_alpha = st.number_input("ON alpha", 0.0, 3.0, DEFAULT_ON_ALPHA, 0.05)
         shrink_k = st.number_input("District flow shrinkage k (ballots)", 0.0, 1e6, DEFAULT_SHRINKAGE_K, 500.0)
@@ -35,9 +41,11 @@ with st.sidebar:
 
 
 @st.cache_data(show_spinner="Counting 93 districts…")
-def cached(targets_items, on_alpha, shrink_k):
-    res, _ = run_scenario(dict(targets_items), on_alpha=on_alpha, shrinkage_k=shrink_k)
-    return res
+def cached(targets_items, on_alpha, shrink_k, use_adj, ret_pp, soph_pp):
+    res, _, diag = run_scenario(dict(targets_items), on_alpha=on_alpha, shrinkage_k=shrink_k,
+                                use_adjustments=use_adj, retirement_pp=ret_pp, sophomore_pp=soph_pp,
+                                return_diagnostics=True)
+    return res, diag
 
 
 @st.cache_resource
@@ -50,7 +58,7 @@ if total <= 0:
     st.error("Enter at least one positive primary.")
     st.stop()
 
-res = cached(tuple(sorted(targets.items())), on_alpha, shrink_k)
+res, adj_diag = cached(tuple(sorted(targets.items())), on_alpha, shrink_k, use_adj, ret_pp, soph_pp)
 summ = statewide_summary(res)
 
 cols = st.columns(len(PARTIES) + 2)
@@ -68,7 +76,10 @@ st.caption(
     + ", ".join(f"{p} {100 * v:.1f}%" for p, v in summ["primary_formal_weighted"].items())
 )
 
-tab_seats, tab_regions, tab_seat = st.tabs(["Seats", "Regions", "Seat count"])
+for seat, msg in FIELD_WARNINGS.items():
+    st.warning(f"**{seat}:** {msg}")
+
+tab_seats, tab_regions, tab_seat, tab_adj = st.tabs(["Seats", "Regions", "Seat count", "Seat adjustments"])
 with tab_seats:
     regions = ["All"] + sorted(res["region"].unique())
     pick = st.selectbox("Region", regions)
@@ -91,3 +102,9 @@ with tab_seat:
     tr = pd.DataFrame(t["trace"])
     if not tr.empty:
         st.dataframe(tr.round(4), hide_index=True, width="stretch")
+with tab_adj:
+    if adj_diag.empty:
+        st.write("No seat adjustments applied.")
+    else:
+        st.caption("Requested effects, and the change after re-calibrating to the statewide targets.")
+        st.dataframe(adj_diag.round(3), hide_index=True, width="stretch")

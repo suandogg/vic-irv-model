@@ -51,3 +51,27 @@ class NswAppSmokeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NswAdjustmentTests(unittest.TestCase):
+    def test_adjustment_table(self):
+        from SRC.nsw_model import load_adjustments
+        a = load_adjustments()
+        self.assertEqual(int(a["retiring_incumbent"].sum()), 12)
+        self.assertEqual(int(a["first_re_election"].sum()), 28)
+        self.assertFalse((a["retiring_incumbent"] & a["first_re_election"]).any())
+
+    def test_adjusted_primaries_still_calibrated(self):
+        from SRC.nsw_model import load_adjustments
+        t = default_targets(); tot = sum(t.values())
+        seats, diag = project_primaries(load_inputs(), t, adjustments=load_adjustments(), return_diagnostics=True)
+        self.assertEqual(len(diag), 40)
+        for p in PARTIES:
+            self.assertAlmostEqual(seats[p].mean(), t[p] / tot, places=6)
+
+    def test_zero_effects_match_unadjusted(self):
+        from SRC.nsw_model import load_adjustments
+        t = default_targets()
+        a = project_primaries(load_inputs(), t, adjustments=load_adjustments(), retirement_pp=0, sophomore_pp=0)
+        b = project_primaries(load_inputs(), t)
+        self.assertLess(float((a[PARTIES] - b[PARTIES]).abs().max().max()), 1e-9)
