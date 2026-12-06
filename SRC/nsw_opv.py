@@ -26,6 +26,7 @@ pseudo-count k (NSW_OPV_DISTRICT_SHRINKAGE_K, provisional; see NSW-OPEN-1).
 from __future__ import annotations
 
 import csv
+import math
 from functools import lru_cache
 from pathlib import Path
 
@@ -149,8 +150,23 @@ class BallotEvidence:
         return flows, basis, nb_p, nb_d
 
 
+def shock_flows(flows, origin, shocks):
+    """Multiplicative log-normal tilt of one origin's conditional flows.
+
+    `shocks` = {"sd": float, "z": {origin: {destination: z}}}, shared by every
+    seat within a simulated election.  EXH is a destination, so exhaustion
+    rates move with the same draw.  Returns renormalised shares.
+    """
+    if not shocks or not shocks.get("sd"):
+        return flows
+    z = shocks["z"].get(origin, {})
+    vals = {x: v * math.exp(shocks["sd"] * z.get(x, 0.0)) for x, v in flows.items()}
+    tot = sum(vals.values())
+    return {x: v / tot for x, v in vals.items()} if tot > 0 else flows
+
+
 def run_count(district, district_votes, evidence: BallotEvidence,
-              keep=None, trace=False):
+              keep=None, trace=False, shocks=None):
     """Six-category OPV count.  `keep` forces a final pair (e.g. ALP, LNP).
 
     Shares are of votes still in the count at the final pair, as NSWEC
@@ -179,6 +195,7 @@ def run_count(district, district_votes, evidence: BallotEvidence,
             if amount <= 0:
                 continue
             flows, basis, nb_p, nb_d = evidence.conditional_flow(district, o, h, alive)
+            flows = shock_flows(flows, o, shocks)
             for x, s in flows.items():
                 if x == EXH:
                     exhausted[o] += amount * s

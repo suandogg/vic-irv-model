@@ -82,7 +82,8 @@ st.caption(
 for seat, msg in FIELD_WARNINGS.items():
     st.info(f"**{seat}:** {msg}")
 
-tab_seats, tab_regions, tab_seat, tab_adj = st.tabs(["Seats", "Regions", "Seat count", "Seat adjustments"])
+tab_seats, tab_regions, tab_seat, tab_adj, tab_fc = st.tabs(
+    ["Seats", "Regions", "Seat count", "Seat adjustments", "Forecast (simulations)"])
 with tab_seats:
     regions = ["All"] + sorted(res["region"].unique())
     pick = st.selectbox("Region", regions)
@@ -111,3 +112,41 @@ with tab_adj:
     else:
         st.caption("Requested effects, and the change after re-calibrating to the statewide targets.")
         st.dataframe(adj_diag.round(3), hide_index=True, width="stretch")
+with tab_fc:
+    from SRC.nsw_forecast import load_settings, simulate, summarise
+    settings = load_settings()
+    st.caption("Simulated elections around the central primaries above. Uncertainty settings are provisional "
+               "copies of Victorian values (data/nsw/NSW_FORECAST_PARAMS.csv); no NSW polling is fitted, so "
+               "probabilities are conditional on the primaries entered. About 0.1 s per draw.")
+    c1, c2 = st.columns(2)
+    n_draws = c1.number_input("Simulations", 10, 5000, int(settings["SIMULATIONS"]), 10)
+    seed = c2.number_input("Seed", 0, 2**32 - 1, int(settings["SEED"]), 1)
+    with st.expander("Uncertainty settings (provisional)"):
+        st.dataframe(pd.read_csv(Path(__file__).resolve().parent / "data/nsw/NSW_FORECAST_PARAMS.csv"),
+                     hide_index=True, width="stretch")
+    if st.button("Run simulations", type="primary"):
+        bar = st.progress(0.0)
+        draws, seat_draws = simulate(dict(targets), settings, n=int(n_draws), seed=int(seed),
+                                     evidence=evidence(shrink_k), use_adjustments=use_adj, on_alpha=on_alpha,
+                                     retirement_pp=ret_pp, sophomore_pp=soph_pp, byelection_weight=by_w,
+                                     progress=bar.progress)
+        st.session_state["nsw_fc"] = (draws, seat_draws, int(n_draws), int(seed))
+    if "nsw_fc" in st.session_state:
+        draws, seat_draws, n_used, seed_used = st.session_state["nsw_fc"]
+        party_tbl, events, seat_tbl = summarise(draws, seat_draws)
+        st.write(f"{n_used} simulations, seed {seed_used}. Seat ranges are 5th–95th percentiles; "
+                 "MC intervals show simulation precision only.")
+        pt = party_tbl.copy()
+        pt[["P(majority)", "P(most seats)"]] = (pt[["P(majority)", "P(most seats)"]] * 100).round(1)
+        st.dataframe(pt.round(1), hide_index=True, width="stretch")
+        ev_tbl = events.copy(); ev_tbl[ev_tbl.columns[1:]] = (ev_tbl[ev_tbl.columns[1:]] * 100).round(1)
+        st.dataframe(ev_tbl, hide_index=True, width="stretch")
+        st.write("ALP seat distribution")
+        st.bar_chart(draws["ALP"].value_counts().sort_index())
+        q = draws["ALP_2PP"].quantile([.05, .5, .95]) * 100
+        st.caption(f"ALP 2PP (formal-weighted) median {q[.5]:.1f}%, 90% range {q[.05]:.1f}–{q[.95]:.1f}%.")
+        stbl = seat_tbl.copy()
+        cols = PARTIES + ["P(favourite)", "median ALP 2PP"]
+        stbl[cols] = (stbl[cols] * 100).round(1)
+        st.dataframe(stbl.sort_values("P(favourite)"), hide_index=True, width="stretch")
+        st.download_button("Download draws (CSV)", draws.to_csv(index=False), "nsw_forecast_draws.csv")

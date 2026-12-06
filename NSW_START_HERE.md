@@ -35,7 +35,19 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
   - Weight = 0.5 is a provisional judgement, adjustable with a slider in the app. Kiama gives ALP and Pittwater gives IND at any weight ≥ 0.25; at 0 the old result returns (IND Kiama, LNP Pittwater).
   - Source: Wikipedia by-election pages (NSWEC check counts) in `data/nsw/nsw_byelection_primaries.csv`. Not yet verified against NSWEC directly, because the past VTR by-election pages return 403.
 
+## Simulations (added 6 Dec 2026)
+- `SRC/nsw_forecast.py`, and the "Forecast (simulations)" tab in the app. Each draw:
+  - draws the statewide primaries and the ON alpha, retirement and first re-election effects;
+  - builds seat primaries (with the by-election blend and adjustments) and adds regional (12 Parliament regions) and seat noise, rebalanced to the drawn totals;
+  - tilts the 2023 ballot flows, including exhaustion, with shocks shared across seats;
+  - counts all 93 seats plus a forced ALP–LNP 2PP.
+- Reuses the unchanged Victorian `draw_targets`, `perturb_local_primaries` and `binomial_interval`.
+- Settings are in `data/nsw/NSW_FORECAST_PARAMS.csv`, all provisional copies of Victorian values: statewide SDs from the v7 release defaults; region 0.75, seat 2.5, ON alpha 0.08, retirement/sophomore 0.3 from Victorian FORECAST PARAMS. The NSW flow tilt (0.10 log SD) uses the Victorian scale for transported evidence (PREF_FEDERAL_LOG_SD).
+- Drawn targets get a 0.01 pp floor for any party with a positive central target, because a simplex draw of 0 for ON breaks the Victorian seat calibration.
+- Outputs: seat ranges, P(majority) (47 seats), P(most seats), hung parliament, seat win probabilities and median ALP 2PP. No coalition/support arithmetic (Victorian R-07 is still open).
+- Speed is about 0.1 s per draw on the Cowork VM (200 draws ≈ 20 s).
+
 ## Not done yet
-ON donor geography, candidate fields, 2027 nominations, Monte Carlo forecast, upper house.
+ON donor geography, candidate fields, 2027 nominations, NSW polling inputs, upper house.
 
 Tests: `PYTHONHASHSEED=0 python -B -m unittest discover -s TestsNSW`

@@ -1,0 +1,15 @@
+Parameter,Value,Units,Source,Explanation
+SIMULATIONS,200,draws,app default,Number of simulated elections. Not a calibrated forecast.
+SEED,20270313,integer,NSW,Fixed seed for reproducible runs.
+STATEWIDE_SD_ALP_PP,2.58324923279813,primary pp SD,Victorian release default (v7),Independent statewide party error before projection to a non-negative total of 100. Not fitted to NSW polling.
+STATEWIDE_SD_LNP_PP,2.58324923279813,primary pp SD,Victorian release default (v7),As above.
+STATEWIDE_SD_GRN_PP,1.4686042013221317,primary pp SD,Victorian release default (v7),As above.
+STATEWIDE_SD_ON_PP,2.134003178186207,primary pp SD,Victorian release default (v7),As above.
+STATEWIDE_SD_IND_PP,0.8618931878317271,primary pp SD,Victorian release default (v7),As above.
+STATEWIDE_SD_OTH_PP,0.8618931878317271,primary pp SD,Victorian release default (v7),As above.
+REGION_PRIMARY_SD_PP,0.75,primary pp SD,Victorian FORECAST PARAMS,Shared party shock within each of the 12 NSW Parliament regions (Victoria uses 8 upper-house regions); rebalanced to drawn statewide totals.
+SEAT_PRIMARY_SD_PP,2.5,primary pp SD,Victorian FORECAST PARAMS,Independent seat/party residual; rebalanced to drawn statewide totals.
+ON_ALPHA_SD,0.08,parameter SD,Victorian FORECAST PARAMS,Uncertainty around ON alpha; clipped to 0.01-2.
+RETIREMENT_EFFECT_SD_PP,0.3,primary pp SD,Victorian FORECAST PARAMS,Shared uncertainty in the retirement penalty.
+SOPHOMORE_EFFECT_SD_PP,0.3,primary pp SD,Victorian FORECAST PARAMS,Shared uncertainty in the first re-election bonus.
+NSW_PREF_LOG_SD,0.1,log-weight SD,Victorian PREF_FEDERAL_LOG_SD analogue,Shared origin-to-destination tilt of the 2023 ballot flows including exhaustion. Uses the Victorian scale for empirical evidence transported from another election (federal ON evidence); not sample-size calibrated.
