@@ -8,7 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from SRC.constants import PARTIES
-from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_RETIREMENT_PP, DEFAULT_SOPHOMORE_PP, FIELD_WARNINGS,
+from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_ON_DONOR_STRENGTH, DEFAULT_RETIREMENT_PP, DEFAULT_SOPHOMORE_PP, FIELD_WARNINGS,
                            default_targets, run_scenario, seat_trace, statewide_summary)
 from SRC.nsw_opv import DEFAULT_SHRINKAGE_K
 
@@ -52,15 +52,17 @@ with st.sidebar:
                           "as the baseline, 0 = 2023 only. Provisional judgement.")
     with st.expander("Provisional settings"):
         on_alpha = st.number_input("ON alpha", 0.0, 3.0, DEFAULT_ON_ALPHA, 0.05)
+        on_donor = st.number_input("ON donor strength (0 = proportional)", 0.0, 1.0, DEFAULT_ON_DONOR_STRENGTH, 0.05,
+                                   help="Victorian D-013 seat-class sourcing of ON votes (NSW_ON_SOURCE_MATRIX).")
         shrink_k = st.number_input("District flow shrinkage k (ballots)", 0.0, 1e6, DEFAULT_SHRINKAGE_K, 500.0)
     st.link_button("Open NSW testing sheet", f"https://docs.google.com/spreadsheets/d/{NSW_SHEET_ID}/edit")
 
 
 @st.cache_data(show_spinner="Counting 93 districts…")
-def cached(targets_items, on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w):
+def cached(targets_items, on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor):
     res, _, diag = run_scenario(dict(targets_items), on_alpha=on_alpha, shrinkage_k=shrink_k,
                                 use_adjustments=use_adj, retirement_pp=ret_pp, sophomore_pp=soph_pp,
-                                return_diagnostics=True, byelection_weight=by_w)
+                                return_diagnostics=True, byelection_weight=by_w, on_donor_strength=on_donor)
     return res, diag
 
 
@@ -74,7 +76,7 @@ if total <= 0:
     st.error("Enter at least one positive primary.")
     st.stop()
 
-res, adj_diag = cached(tuple(sorted(targets.items())), on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w)
+res, adj_diag = cached(tuple(sorted(targets.items())), on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor)
 summ = statewide_summary(res)
 
 cols = st.columns(len(PARTIES) + 2)
@@ -142,7 +144,7 @@ with tab_fc:
         draws, seat_draws = simulate(dict(targets), settings, n=int(n_draws), seed=int(seed),
                                      evidence=evidence(shrink_k), use_adjustments=use_adj, on_alpha=on_alpha,
                                      retirement_pp=ret_pp, sophomore_pp=soph_pp, byelection_weight=by_w,
-                                     progress=bar.progress)
+                                     progress=bar.progress, on_donor_strength=on_donor)
         st.session_state["nsw_fc"] = (draws, seat_draws, int(n_draws), int(seed))
     if "nsw_fc" in st.session_state:
         draws, seat_draws, n_used, seed_used = st.session_state["nsw_fc"]

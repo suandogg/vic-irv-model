@@ -1,0 +1,6 @@
+Parameter,Value,Source,Explanation
+ON alpha,0.8,Victorian PARAMS,Exponent on ON_strength before normalising by the district mean.
+ON_PRIMARY_DONOR_STRENGTH,0.35,Victorian PARAMS (D-013),Blend from proportional ON growth (0) to explicit seat-class sourcing from NSW_ON_SOURCE_MATRIX (1).
+ON_PRIMARY_OTH_DEPLETION_STRENGTH,0.75,Victorian PARAMS,Maximum fraction of OTH donor weight reallocated as statewide ON rises (1/3 to ALP; 2/3 to LNP).
+ON_PRIMARY_OTH_DEPLETION_START,10,Victorian PARAMS,Statewide ON primary (%) where OTH depletion begins.
+ON_PRIMARY_OTH_DEPLETION_FULL,30,Victorian PARAMS,Statewide ON primary (%) where maximum OTH depletion applies.

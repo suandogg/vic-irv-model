@@ -12,7 +12,7 @@ import pandas as pd
 
 from SRC.constants import PARTIES
 from SRC.forecast_engine import binomial_interval, draw_targets, perturb_local_primaries
-from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_RETIREMENT_PP,
+from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_ON_DONOR_STRENGTH, DEFAULT_RETIREMENT_PP,
                            DEFAULT_SOPHOMORE_PP, NSW_DATA, apply_byelection_blend, load_adjustments,
                            load_inputs, project_primaries)
 from SRC.nsw_opv import EXH, BallotEvidence, run_count
@@ -30,7 +30,7 @@ def load_settings(path=None) -> dict:
 def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence | None = None,
              use_adjustments=True, on_alpha=DEFAULT_ON_ALPHA, retirement_pp=DEFAULT_RETIREMENT_PP,
              sophomore_pp=DEFAULT_SOPHOMORE_PP, byelection_weight=DEFAULT_BYELECTION_WEIGHT,
-             progress=None):
+             progress=None, on_donor_strength=DEFAULT_ON_DONOR_STRENGTH):
     settings = dict(settings or load_settings())
     n = int(n or settings["SIMULATIONS"]); seed = int(settings["SEED"] if seed is None else seed)
     rng = np.random.default_rng(seed)
@@ -49,8 +49,10 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
         alpha = float(np.clip(on_alpha + rng.normal(0, settings["ON_ALPHA_SD"]), .01, 2))
         ret = float(np.clip(retirement_pp + rng.normal(0, settings["RETIREMENT_EFFECT_SD_PP"]), 0, 10))
         soph = float(np.clip(sophomore_pp + rng.normal(0, settings["SOPHOMORE_EFFECT_SD_PP"]), 0, 10))
+        donor = float(np.clip(on_donor_strength + rng.normal(0, settings.get("ON_DONOR_STRENGTH_SD", 0.0)), 0, 1)) \
+            if on_donor_strength > 0 else 0.0
         seats = project_primaries(inputs, t, alpha, adjustments=adjustments,
-                                  retirement_pp=ret, sophomore_pp=soph)
+                                  retirement_pp=ret, sophomore_pp=soph, on_donor_strength=donor)
         seats = perturb_local_primaries(seats, settings, rng)
         shocks = {"sd": settings["NSW_PREF_LOG_SD"],
                   "z": {o: dict(zip(PARTIES + [EXH], rng.normal(size=len(PARTIES) + 1))) for o in PARTIES}}

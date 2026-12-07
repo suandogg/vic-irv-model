@@ -108,3 +108,27 @@ class NswByElectionTests(unittest.TestCase):
         res, _ = run_scenario(default_targets())
         w = dict(zip(res.district, res.winner))
         self.assertEqual(w["Kiama"], "ALP"); self.assertEqual(w["Pittwater"], "IND")
+
+
+class NswOnDonorTests(unittest.TestCase):
+    def test_matrix_rows_sum_to_one(self):
+        from SRC.nsw_model import load_on_source_matrix
+        m = load_on_source_matrix()
+        self.assertEqual(set(m), set(load_inputs()["seat_type"]))
+        for row in m.values():
+            self.assertAlmostEqual(sum(row.values()), 1.0, places=9)
+
+    def test_donor_geography_preserves_targets(self):
+        t = {"ALP": 30, "LNP": 23.4, "GRN": 13.7, "ON": 24.4, "IND": 4.25, "OTH": 4.25}
+        seats = project_primaries(load_inputs(), t, on_donor_strength=0.35)
+        tot = sum(t.values())
+        for p in PARTIES:
+            self.assertAlmostEqual(seats[p].mean(), t[p] / tot, places=6)
+
+    def test_zero_strength_is_proportional(self):
+        t = default_targets()
+        a = project_primaries(load_inputs(), t, on_donor_strength=0)
+        from SRC.legacy_primary_model import build_corrected_primary_table
+        from SRC.nsw_model import DEFAULT_ON_ALPHA
+        b = build_corrected_primary_table(load_inputs(), t, on_alpha=DEFAULT_ON_ALPHA)
+        self.assertLess(float((a[PARTIES] - b[PARTIES]).abs().max().max()), 1e-12)

@@ -1,0 +1,7 @@
+seat_type,victorian_class,ALP,LNP,GRN,IND,OTH,source
+Inner Metro,Inner Ring,0.18,0.50,0.02,0.05,0.25,Victorian PARAMS ON Vote source matrix (Inner Ring)
+Middle Ring,Middle Ring,0.21,0.50,0.02,0.05,0.22,Victorian PARAMS ON Vote source matrix (Middle Ring)
+Outer Metro,Outer Metro,0.21,0.50,0.02,0.05,0.22,Victorian PARAMS ON Vote source matrix (Outer Metro)
+Metro Fringe,Peri-urban,0.225,0.50,0.02,0.03,0.225,Victorian PARAMS ON Vote source matrix (Peri-urban)
+Provincial,Provincial,0.25,0.50,0.02,0.03,0.20,Victorian PARAMS ON Vote source matrix (Provincial)
+Regional,Regional,0.10,0.65,0.02,0.03,0.20,Victorian PARAMS ON Vote source matrix (Regional)

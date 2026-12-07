@@ -2,10 +2,12 @@
 
 Seat primaries reuse the unchanged Victorian `build_corrected_primary_table`
 (additive PVI + ON strength index, raked to the 93-seat mean of targets).
+ON donor geography reuses the unchanged Victorian `apply_on_primary_donor_geography`
+and `deplete_on_primary_source_matrix` (D-013) with data/nsw/NSW_ON_SOURCE_MATRIX.csv.
 Seat adjustments reuse the unchanged Victorian `apply_seat_primary_adjustments`
 (retirement penalty / first re-election bonus, then re-calibration to targets).
-Counting uses `SRC.nsw_opv`.  ON donor geography, candidate fields and LNP
-pre-collapse are not wired for NSW yet.
+Counting uses `SRC.nsw_opv`.  Candidate fields and LNP pre-collapse are not
+wired for NSW yet.
 """
 from __future__ import annotations
 
@@ -14,13 +16,30 @@ from pathlib import Path
 import pandas as pd
 
 from SRC.constants import PARTIES
-from SRC.legacy_primary_model import apply_seat_primary_adjustments, build_corrected_primary_table
+from SRC.legacy_primary_model import (apply_on_primary_donor_geography, apply_seat_primary_adjustments,
+                                     build_corrected_primary_table, deplete_on_primary_source_matrix)
 from SRC.seat_adjustments_loader import load_lower_seat_adjustments
 from SRC.nsw_opv import BallotEvidence, DEFAULT_SHRINKAGE_K, run_count, run_district
 
 ROOT = Path(__file__).resolve().parents[1]
 NSW_DATA = ROOT / "data" / "nsw"
-DEFAULT_ON_ALPHA = 0.8  # Victorian PARAMS value; NSW ON_strength source differs (LC 2023)
+
+
+def load_primary_params() -> dict:
+    t = pd.read_csv(NSW_DATA / "NSW_PRIMARY_PARAMS.csv")
+    return dict(zip(t["Parameter"], t["Value"].astype(float)))
+
+
+def load_on_source_matrix() -> dict:
+    """NSW seat type -> donor shares (Victorian D-013 matrix, mapped by class)."""
+    t = pd.read_csv(NSW_DATA / "NSW_ON_SOURCE_MATRIX.csv")
+    return {r.seat_type: {p: float(getattr(r, p)) for p in ("ALP", "LNP", "GRN", "IND", "OTH")}
+            for r in t.itertuples()}
+
+
+_PP = load_primary_params()
+DEFAULT_ON_ALPHA = _PP["ON alpha"]  # Victorian PARAMS value
+DEFAULT_ON_DONOR_STRENGTH = _PP["ON_PRIMARY_DONOR_STRENGTH"]
 # Victorian PARAMS defaults (RETIRING_INCUMBENT_PENALTY_PP, SOPHOMORE_SURGE_BONUS_PP); provisional for NSW.
 DEFAULT_RETIREMENT_PP = 1.0
 DEFAULT_SOPHOMORE_PP = 1.0
@@ -92,8 +111,22 @@ def load_adjustments() -> pd.DataFrame:
 def project_primaries(inputs: pd.DataFrame, targets: dict[str, float],
                       on_alpha: float = DEFAULT_ON_ALPHA, adjustments: pd.DataFrame | None = None,
                       retirement_pp: float = DEFAULT_RETIREMENT_PP,
-                      sophomore_pp: float = DEFAULT_SOPHOMORE_PP, return_diagnostics: bool = False):
+                      sophomore_pp: float = DEFAULT_SOPHOMORE_PP, return_diagnostics: bool = False,
+                      on_donor_strength: float = DEFAULT_ON_DONOR_STRENGTH):
     seats = build_corrected_primary_table(primary_inputs=inputs, targets=targets, on_alpha=on_alpha)
+    if on_donor_strength > 0:
+        # Same order as the Victorian primary_pipeline: OTH depletion of the source
+        # matrix at the scenario ON level, then donor geography, then seat adjustments.
+        tot = sum(float(v) for v in targets.values())
+        on_level = float(targets["ON"]) / tot * 100 if tot else 0.0
+        matrix = deplete_on_primary_source_matrix(
+            load_on_source_matrix(), on_level=on_level,
+            max_depletion=_PP["ON_PRIMARY_OTH_DEPLETION_STRENGTH"],
+            start_level=_PP["ON_PRIMARY_OTH_DEPLETION_START"],
+            full_level=_PP["ON_PRIMARY_OTH_DEPLETION_FULL"])
+        seats = apply_on_primary_donor_geography(
+            primary_inputs=inputs, current=seats, targets=targets, source_matrix=matrix,
+            strength=on_donor_strength, on_alpha=on_alpha)
     diag = pd.DataFrame()
     if adjustments is not None and not adjustments.empty:
         seats, diag = apply_seat_primary_adjustments(
@@ -106,12 +139,13 @@ def run_scenario(targets: dict[str, float], on_alpha: float = DEFAULT_ON_ALPHA,
                  shrinkage_k: float = DEFAULT_SHRINKAGE_K, evidence: BallotEvidence | None = None,
                  use_adjustments: bool = True, retirement_pp: float = DEFAULT_RETIREMENT_PP,
                  sophomore_pp: float = DEFAULT_SOPHOMORE_PP, return_diagnostics: bool = False,
-                 byelection_weight: float = DEFAULT_BYELECTION_WEIGHT):
+                 byelection_weight: float = DEFAULT_BYELECTION_WEIGHT,
+                 on_donor_strength: float = DEFAULT_ON_DONOR_STRENGTH):
     inputs = apply_byelection_blend(load_inputs(), byelection_weight)
     seats, diag = project_primaries(inputs, targets, on_alpha,
                                     adjustments=load_adjustments() if use_adjustments else None,
                                     retirement_pp=retirement_pp, sophomore_pp=sophomore_pp,
-                                    return_diagnostics=True)
+                                    return_diagnostics=True, on_donor_strength=on_donor_strength)
     ev = evidence or BallotEvidence(shrinkage_k=shrinkage_k)
     out = []
     for _, s in seats.iterrows():

@@ -65,7 +65,15 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
   - The equal split puts IND at about 4.3% against 8.8% in 2023, and IND seats fall from 9 to 4 centrally. Statewide polls likely understate local independents.
   - ON at about 24% is far beyond the 2023 evidence (1.8%, 17 seats) for ON preference flows. The Victorian ON donor geography (D-013, ON_PRIMARY_DONOR_STRENGTH 0.35) is not ported, so ON growth comes proportionally from every party, including local independents.
 
+## ON donor geography (added 7 Dec 2026, Victorian D-013)
+- `project_primaries` now runs the unchanged Victorian `deplete_on_primary_source_matrix`, then `apply_on_primary_donor_geography`, before seat adjustments (the Victorian primary_pipeline order).
+- Matrix `data/nsw/NSW_ON_SOURCE_MATRIX.csv`, copied from the Victorian PARAMS ON Vote source matrix. NSW seat types are mapped to Victorian classes: Inner Metro = Inner Ring, Metro Fringe = Peri-urban.
+- Params `data/nsw/NSW_PRIMARY_PARAMS.csv`: donor strength 0.35; OTH depletion 0.75 between 10% and 30% ON (1/3 to ALP, 2/3 to LNP).
+- Simulations draw donor strength with SD 0.05 (Victorian FORECAST PARAMS). The app has a donor strength control.
+- Sheet mirrors (snapshots; the app reads the repo): LOWER_PRIMARY_INPUTS and LOWER_ON_SOURCE_MATRIX.
+- Effect at the poll aggregate: ALP 50, LNP 29, ON 9, GRN 3, IND 2 (proportional gave ALP 52, ON 8). Independents barely move. Their collapse comes from the equal IND/OTH split (IND 4.3% vs 8.8% in 2023): holding IND at 6–7.4% gives 7 IND seats, and at 8.6% gives 11.
+
 ## Not done yet
-ON donor geography, candidate fields, 2027 nominations, upper house.
+ candidate fields, 2027 nominations, upper house.
 
 Tests: `PYTHONHASHSEED=0 python -B -m unittest discover -s TestsNSW`
