@@ -7,8 +7,12 @@ remainder (so polls that did not prompt ON still count), ON estimated only
 from polls that report it.  NSW eligibility mirrors the Victorian federal
 rule: ALP, LNP and GRN reported, total within 98-102, a usable sample size,
 and fieldwork ending on or before the as-of date.  No house effects.
-Model targets split the IND/OTH remainder equally (the Victorian approved
-split; provisional for NSW).
+Model targets split the IND/OTH remainder by the poll-weighted IND share of
+that remainder, from polls reporting IND and OTH separately, using the same
+recency x sqrt(n) weights (decision 8 Dec 2026).  Polls that report neither
+residual get it derived as 100 minus the reported parties (decision 8 Dec
+2026, NSW-OPEN-4 closed); polls reporting only one of IND/OTH contribute to
+the remainder but not to the split.
 """
 from __future__ import annotations
 
@@ -98,17 +102,30 @@ def aggregate(polls: pd.DataFrame, asof: date, half_life_days: float = METHOD["h
         obs = [(w, _num(p[col])) for p, w, _ in weighted if _num(p[col]) is not None]
         den = sum(w for w, _ in obs)
         two[col] = sum(w * x for w, x in obs) / den if den else None
+    split_obs = [(w, _num(p["IND"]) / (_num(p["IND"]) + _num(p["OTH"])))
+                 for p, w, _ in weighted
+                 if _num(p["IND"]) is not None and _num(p["OTH"]) is not None
+                 and (_num(p["IND"]) + _num(p["OTH"])) > 0 and _num(p["IND_OTH_combined"]) is None]
+    sden = sum(w for w, _ in split_obs)
+    ind_share = sum(w * x for w, x in split_obs) / sden if sden else None
     tw = sum(w for _, w, _ in weighted)
     weights = pd.DataFrame([{"poll_id": p["poll_id"], "pollster": p["pollster"], "end": p["end"],
                              "weight_share": w / tw} for p, w, _ in weighted]).sort_values("weight_share", ascending=False)
     return {"as_of": asof.isoformat(), "values": values, "two_party": two, "weights": weights,
             "review": pd.DataFrame(review), "poll_count": len(weighted),
+            "ind_share_of_residual": ind_share, "split_poll_count": len(split_obs),
             "latest_fieldwork": max(p["end"] for p, _, _ in weighted)}
 
 
-def model_targets(values: dict) -> dict[str, float]:
-    """Six model categories from the aggregate (equal IND/OTH split), summing to 100."""
+def model_targets(values: dict, ind_share: float | None = None) -> dict[str, float]:
+    """Six model categories from the aggregate, summing to 100.
+
+    The IND/OTH remainder is split by `ind_share` (the poll-weighted IND share
+    of the remainder from aggregate()['ind_share_of_residual']); equal split
+    only if no poll reports IND and OTH separately.
+    """
+    share = 0.5 if ind_share is None else float(ind_share)
     t = {"ALP": values["ALP"], "LNP": values["LNP"], "GRN": values["GRN"], "ON": values["ON"] or 0.0,
-         "IND": values["RES"] / 2, "OTH": values["RES"] / 2}
+         "IND": values["RES"] * share, "OTH": values["RES"] * (1 - share)}
     tot = sum(t.values())
     return {k: v / tot * 100 for k, v in t.items()}

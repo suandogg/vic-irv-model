@@ -22,9 +22,15 @@ class NswPollTests(unittest.TestCase):
         self.assertFalse(r.loc["NSW-2025-06-RBA", "eligible"])
         self.assertFalse(r.loc["NSW-2025-12-SPE", "eligible"])
 
-    def test_model_targets_equal_split(self):
-        t = model_targets(aggregate(load_polls(), date(2026, 12, 6))["values"])
+    def test_model_targets_poll_split(self):
+        a = aggregate(load_polls(), date(2026, 12, 6))
+        self.assertGreater(a["split_poll_count"], 0)
+        t = model_targets(a["values"], a["ind_share_of_residual"])
         self.assertAlmostEqual(sum(t.values()), 100, places=9)
+        self.assertAlmostEqual(t["IND"] / (t["IND"] + t["OTH"]), a["ind_share_of_residual"], places=9)
+
+    def test_equal_split_fallback(self):
+        t = model_targets(aggregate(load_polls(), date(2026, 12, 6))["values"], None)
         self.assertAlmostEqual(t["IND"], t["OTH"])
 
 

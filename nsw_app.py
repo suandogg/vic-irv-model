@@ -29,14 +29,16 @@ with st.sidebar:
     from SRC.nsw_polls import aggregate, load_polls, model_targets
     source = st.radio("Starting primaries", ["2023 result (seat means)", "NSW poll aggregate"],
                       help="Poll aggregate: Victorian website method ported to NSW (21-day half-life, "
-                           "sqrt(n) weights, equal IND/OTH split). Provisional; see data/nsw/NSW_POLLS.csv.")
+                           "sqrt(n) weights, IND/OTH split as in the polls). Provisional; see data/nsw/NSW_POLLS.csv.")
     if source == "NSW poll aggregate":
         asof = st.date_input("Poll aggregate as of", _date.today())
         agg = aggregate(load_polls(), asof)
         if agg["values"] is None:
             st.error("No eligible polls at that date."); st.stop()
-        defaults = {p: round(v, 1) for p, v in model_targets(agg["values"]).items()}
-        st.caption(f"{agg['poll_count']} eligible polls; latest fieldwork {agg['latest_fieldwork']}.")
+        defaults = {p: round(v, 1) for p, v in model_targets(agg["values"], agg["ind_share_of_residual"]).items()}
+        sh = agg["ind_share_of_residual"]
+        st.caption(f"{agg['poll_count']} eligible polls; latest fieldwork {agg['latest_fieldwork']}. IND/OTH split "
+                   + (f"{100*sh:.0f}/{100-100*sh:.0f} from {agg['split_poll_count']} polls reporting both." if sh is not None else "equal (no poll reports both)."))
     else:
         defaults = default_targets()
     targets = {p: st.number_input(p, 0.0, 100.0, float(defaults[p]), 0.1, key=f"t_{p}_{source}") for p in PARTIES}
