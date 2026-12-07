@@ -74,6 +74,6 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - Effect at the poll aggregate: ALP 50, LNP 29, ON 9, GRN 3, IND 2 (proportional gave ALP 52, ON 8). Independents barely move. Their collapse comes from the equal IND/OTH split (IND 4.3% vs 8.8% in 2023): holding IND at 6–7.4% gives 7 IND seats, and at 8.6% gives 11.
 
 ## Not done yet
- candidate fields, 2027 nominations, upper house.
+Candidate fields, 2027 nominations, upper house.
 
 Tests: `PYTHONHASHSEED=0 python -B -m unittest discover -s TestsNSW`
