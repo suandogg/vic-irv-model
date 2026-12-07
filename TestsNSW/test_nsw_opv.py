@@ -67,3 +67,24 @@ class NswOpvTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OnFinalPairPriorTests(unittest.TestCase):
+    def test_prior_blends_split_but_keeps_exhaustion(self):
+        from SRC.nsw_model import make_evidence
+        pure = BallotEvidence()
+        blended = make_evidence(on_prior_weight=0.5)
+        # Penrith is Outer Metro; LNP-origin parcel when ALP+ON are the final pair
+        f0, *_ = pure.conditional_flow("Penrith", "LNP", "LNP", ["ALP", "ON"])
+        f1, basis, *_ = blended.conditional_flow("Penrith", "LNP", "LNP", ["ALP", "ON"])
+        self.assertIn("ON final-pair prior", basis)
+        self.assertAlmostEqual(f0[EXH], f1[EXH], places=12)
+        self.assertAlmostEqual(sum(f1.values()), 1.0, places=12)
+        split0 = f0["ON"] / (f0["ON"] + f0["ALP"]); split1 = f1["ON"] / (f1["ON"] + f1["ALP"])
+        self.assertAlmostEqual(split1, 0.5 * split0 + 0.5 * 0.63, places=9)
+
+    def test_prior_ignored_outside_final_pairs(self):
+        from SRC.nsw_model import make_evidence
+        f0, *_ = BallotEvidence().conditional_flow("Penrith", "GRN", "GRN", ["ALP", "LNP"])
+        f1, *_ = make_evidence(on_prior_weight=1.0).conditional_flow("Penrith", "GRN", "GRN", ["ALP", "LNP"])
+        self.assertEqual(f0, f1)

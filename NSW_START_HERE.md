@@ -73,6 +73,12 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - Sheet mirrors (snapshots; the app reads the repo): LOWER_PRIMARY_INPUTS and LOWER_ON_SOURCE_MATRIX.
 - Effect at the poll aggregate: ALP 50, LNP 29, ON 9, GRN 3, IND 2 (proportional gave ALP 52, ON 8). Independents barely move. Their collapse comes from the equal IND/OTH split (IND 4.3% vs 8.8% in 2023): holding IND at 6–7.4% gives 7 IND seats, and at 8.6% gives 11.
 
+## Decisions 8 Dec 2026
+- Poll IND/OTH remainder is split by the poll-weighted IND share from polls reporting both (about 53/47 at 8 Dec, giving IND 4.5%). Derived residuals (100 minus reported parties) are approved.
+- The 2023 ballot flows are blended with priors because ON is inserted far above its 2023 level. `OnFinalPairPrior` blends the Victorian ON_SPECIAL_SCENARIO_PRIORS (`data/nsw/NSW_ON_FINAL_PAIR_PRIORS.csv`) into the non-exhausted split for ALP+ON and LNP+ON final contests, with weight 0.5 (provisional, `ON_FINAL_PAIR_PRIOR_WEIGHT`).
+  - Exhaustion stays from the NSW ballots. The prior is keyed by parcel origin; Victoria keys by the excluded holder.
+  - Effect at the poll aggregate is small (Goulburn to ON; ALP 49, ON 9), because 70–80% of LNP preferences exhaust in ALP v ON finals.
+
 ## Not done yet
 Candidate fields, 2027 nominations, upper house.
 

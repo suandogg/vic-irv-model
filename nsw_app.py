@@ -57,28 +57,31 @@ with st.sidebar:
         on_donor = st.number_input("ON donor strength (0 = proportional)", 0.0, 1.0, DEFAULT_ON_DONOR_STRENGTH, 0.05,
                                    help="Victorian D-013 seat-class sourcing of ON votes (NSW_ON_SOURCE_MATRIX).")
         shrink_k = st.number_input("District flow shrinkage k (ballots)", 0.0, 1e6, DEFAULT_SHRINKAGE_K, 500.0)
+        from SRC.nsw_model import DEFAULT_ON_PRIOR_WEIGHT
+        prior_w = st.number_input("ON final-pair prior weight", 0.0, 1.0, DEFAULT_ON_PRIOR_WEIGHT, 0.05,
+                                  help="Blend of Victorian ALP+ON / LNP+ON priors into the 2023 NSW ballot split (exhaustion unchanged).")
     st.link_button("Open NSW testing sheet", f"https://docs.google.com/spreadsheets/d/{NSW_SHEET_ID}/edit")
 
 
 @st.cache_data(show_spinner="Counting 93 districts…")
-def cached(targets_items, on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor):
-    res, _, diag = run_scenario(dict(targets_items), on_alpha=on_alpha, shrinkage_k=shrink_k,
+def cached(targets_items, on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor, prior_w):
+    res, _, diag = run_scenario(dict(targets_items), on_alpha=on_alpha, evidence=evidence(shrink_k, prior_w),
                                 use_adjustments=use_adj, retirement_pp=ret_pp, sophomore_pp=soph_pp,
                                 return_diagnostics=True, byelection_weight=by_w, on_donor_strength=on_donor)
     return res, diag
 
 
 @st.cache_resource
-def evidence(shrink_k):
-    from SRC.nsw_opv import BallotEvidence
-    return BallotEvidence(shrinkage_k=shrink_k)
+def evidence(shrink_k, prior_w):
+    from SRC.nsw_model import make_evidence
+    return make_evidence(shrink_k, prior_w)
 
 
 if total <= 0:
     st.error("Enter at least one positive primary.")
     st.stop()
 
-res, adj_diag = cached(tuple(sorted(targets.items())), on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor)
+res, adj_diag = cached(tuple(sorted(targets.items())), on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor, prior_w)
 summ = statewide_summary(res)
 
 cols = st.columns(len(PARTIES) + 2)
@@ -117,7 +120,7 @@ with tab_regions:
 with tab_seat:
     name = st.selectbox("District", res["district"].tolist())
     row = res[res["district"] == name].iloc[0]
-    t = seat_trace(name, {p: row[p] for p in PARTIES}, row["formal_2023"], evidence(shrink_k))
+    t = seat_trace(name, {p: row[p] for p in PARTIES}, row["formal_2023"], evidence(shrink_k, prior_w))
     st.write(f"**{t['winner']}** defeats {t['runner_up']} {100 * t['winner_pct']:.1f}–{100 * (1 - t['winner_pct']):.1f} "
              f"(exhausted {100 * t['exhaust_rate']:.1f}% of formal).")
     tr = pd.DataFrame(t["trace"])
@@ -144,7 +147,7 @@ with tab_fc:
     if st.button("Run simulations", type="primary"):
         bar = st.progress(0.0)
         draws, seat_draws = simulate(dict(targets), settings, n=int(n_draws), seed=int(seed),
-                                     evidence=evidence(shrink_k), use_adjustments=use_adj, on_alpha=on_alpha,
+                                     evidence=evidence(shrink_k, prior_w), use_adjustments=use_adj, on_alpha=on_alpha,
                                      retirement_pp=ret_pp, sophomore_pp=soph_pp, byelection_weight=by_w,
                                      progress=bar.progress, on_donor_strength=on_donor)
         st.session_state["nsw_fc"] = (draws, seat_draws, int(n_draws), int(seed))

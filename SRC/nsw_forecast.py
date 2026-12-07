@@ -34,7 +34,8 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
     settings = dict(settings or load_settings())
     n = int(n or settings["SIMULATIONS"]); seed = int(settings["SEED"] if seed is None else seed)
     rng = np.random.default_rng(seed)
-    ev = evidence or BallotEvidence()
+    from SRC.nsw_model import make_evidence
+    ev = evidence or make_evidence()
     inputs = apply_byelection_blend(load_inputs(), byelection_weight)
     adjustments = load_adjustments() if use_adjustments else None
     formal = dict(zip(inputs["district"], inputs["formal_2023"].astype(float)))

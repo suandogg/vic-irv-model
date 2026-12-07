@@ -42,11 +42,53 @@ def district_key(name: str) -> str:
     return str(name).strip().upper()
 
 
+class OnFinalPairPrior:
+    """Prior for final ALP+ON / LNP+ON contests, blended into the ballot flows.
+
+    Decision 8 Dec 2026 (NSW-OPEN-1 closed): because ON is inserted far above
+    its 2023 level, the 2023 ballot flows are blended with priors rather than
+    used alone.  The prior is the Victorian ON_SPECIAL_SCENARIO_PRIORS table
+    (data/nsw/NSW_ON_FINAL_PAIR_PRIORS.csv, NSW seat types mapped to Victorian
+    classes).  Those are compulsory-preference splits, so only the split of the
+    non-exhausted share is blended; exhaustion stays from NSW ballot evidence.
+    Keyed by parcel origin (Victoria keys by the excluded holder).
+    """
+
+    def __init__(self, path, seat_types: dict, weight: float):
+        self.weight = max(0.0, min(1.0, float(weight)))
+        self.seat_types = {district_key(k): v for k, v in seat_types.items()}
+        self.table = {}
+        with open(path, newline="") as fh:
+            for r in csv.DictReader(fh):
+                alive = frozenset(r["alive_set"].split("+"))
+                vals = {p: float(r[p]) for p in ("ALP", "LNP", "ON") if r[p] not in ("", None)}
+                self.table[(alive, r["origin"], r["seat_type"])] = vals
+
+    def apply(self, district, origin, alive_after, flows):
+        if self.weight <= 0:
+            return flows, False
+        prior = self.table.get((frozenset(alive_after), origin, self.seat_types.get(district_key(district))))
+        if not prior:
+            return flows, False
+        alive = list(alive_after)
+        exh = flows.get(EXH, 0.0)
+        cont = sum(flows.get(x, 0.0) for x in alive)
+        ptot = sum(prior.get(x, 0.0) for x in alive)
+        psplit = {x: prior.get(x, 0.0) / ptot for x in alive} if ptot > 0 else None
+        if psplit is None:
+            return flows, False
+        split = {x: flows.get(x, 0.0) / cont for x in alive} if cont > 0 else psplit
+        out = {x: (1 - exh) * ((1 - self.weight) * split[x] + self.weight * psplit[x]) for x in alive}
+        out[EXH] = exh
+        return out, True
+
+
 class BallotEvidence:
     """Origin/sequence ballot counts with exact state lookups."""
 
     def __init__(self, path=DEFAULT_SEQUENCES, shrinkage_k=DEFAULT_SHRINKAGE_K,
-                 exclude_districts=()):
+                 exclude_districts=(), prior: "OnFinalPairPrior | None" = None):
+        self.prior = prior
         self.shrinkage_k = float(shrinkage_k)
         excluded = {district_key(d) for d in exclude_districts}
         # seqs[district][origin] = list[(tuple(later cats), ballots)]
@@ -147,6 +189,10 @@ class BallotEvidence:
             basis = "no evidence: exhausted"
         else:
             flows = {x: v / total for x, v in flows.items()}
+        if self.prior is not None:
+            flows, used = self.prior.apply(district, origin, alive_after, flows)
+            if used:
+                basis += f" + ON final-pair prior (w={self.prior.weight:g})"
         return flows, basis, nb_p, nb_d
 
 

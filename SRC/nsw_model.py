@@ -19,7 +19,7 @@ from SRC.constants import PARTIES
 from SRC.legacy_primary_model import (apply_on_primary_donor_geography, apply_seat_primary_adjustments,
                                      build_corrected_primary_table, deplete_on_primary_source_matrix)
 from SRC.seat_adjustments_loader import load_lower_seat_adjustments
-from SRC.nsw_opv import BallotEvidence, DEFAULT_SHRINKAGE_K, run_count, run_district
+from SRC.nsw_opv import BallotEvidence, DEFAULT_SHRINKAGE_K, OnFinalPairPrior, run_count, run_district
 
 ROOT = Path(__file__).resolve().parents[1]
 NSW_DATA = ROOT / "data" / "nsw"
@@ -40,6 +40,16 @@ def load_on_source_matrix() -> dict:
 _PP = load_primary_params()
 DEFAULT_ON_ALPHA = _PP["ON alpha"]  # Victorian PARAMS value
 DEFAULT_ON_DONOR_STRENGTH = _PP["ON_PRIMARY_DONOR_STRENGTH"]
+DEFAULT_ON_PRIOR_WEIGHT = _PP["ON_FINAL_PAIR_PRIOR_WEIGHT"]
+
+
+def make_evidence(shrinkage_k: float = DEFAULT_SHRINKAGE_K,
+                  on_prior_weight: float = DEFAULT_ON_PRIOR_WEIGHT) -> BallotEvidence:
+    """Model evidence: 2023 ballot flows blended with ON final-pair priors."""
+    seats = pd.read_csv(NSW_DATA / "NSW_PRIMARY_INPUTS.csv")
+    prior = OnFinalPairPrior(NSW_DATA / "NSW_ON_FINAL_PAIR_PRIORS.csv",
+                             dict(zip(seats["district"], seats["seat_type"])), on_prior_weight)
+    return BallotEvidence(shrinkage_k=shrinkage_k, prior=prior)
 # Victorian PARAMS defaults (RETIRING_INCUMBENT_PENALTY_PP, SOPHOMORE_SURGE_BONUS_PP); provisional for NSW.
 DEFAULT_RETIREMENT_PP = 1.0
 DEFAULT_SOPHOMORE_PP = 1.0
@@ -146,7 +156,7 @@ def run_scenario(targets: dict[str, float], on_alpha: float = DEFAULT_ON_ALPHA,
                                     adjustments=load_adjustments() if use_adjustments else None,
                                     retirement_pp=retirement_pp, sophomore_pp=sophomore_pp,
                                     return_diagnostics=True, on_donor_strength=on_donor_strength)
-    ev = evidence or BallotEvidence(shrinkage_k=shrinkage_k)
+    ev = evidence or make_evidence(shrinkage_k)
     out = []
     for _, s in seats.iterrows():
         formal = float(s["formal_2023"])
