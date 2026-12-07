@@ -88,3 +88,35 @@ class OnFinalPairPriorTests(unittest.TestCase):
         f0, *_ = BallotEvidence().conditional_flow("Penrith", "GRN", "GRN", ["ALP", "LNP"])
         f1, *_ = make_evidence(on_prior_weight=1.0).conditional_flow("Penrith", "GRN", "GRN", ["ALP", "LNP"])
         self.assertEqual(f0, f1)
+
+
+class SplitCountTests(unittest.TestCase):
+    def test_wagga_split_fixes_lib_nat_compression(self):
+        from SRC.nsw_opv import run_count_split
+        ev = BallotEvidence(shrinkage_k=0)
+        r = RESULTS["Wagga Wagga"]
+        merged = run_count("Wagga Wagga", votes("Wagga Wagga"), ev)
+        # 2023: NAT 7267, LIB 6526 within the Coalition
+        split = run_count_split("Wagga Wagga", votes("Wagga Wagga"), ev, {"LNP": [7267 / 13793, 6526 / 13793]})
+        off = float(r["winner_2cp_share"])
+        self.assertLess(abs(split["winner_pct"] - off), abs(merged["winner_pct"] - off))
+        self.assertLess(abs(split["winner_pct"] - off), 0.02)
+
+    def test_split_conserves_votes(self):
+        from SRC.nsw_opv import run_count_split
+        v = votes("Barwon")
+        m = run_count_split("Barwon", v, BallotEvidence(), {"IND": [0.8, 0.2]})
+        self.assertAlmostEqual(sum(m["final_votes"].values()) + m["exhausted"], sum(v.values()), places=6)
+
+    def test_single_share_equals_merged(self):
+        from SRC.nsw_opv import run_count_split
+        ev = BallotEvidence()
+        a = run_count("Ballina", votes("Ballina"), ev)
+        b = run_count_split("Ballina", votes("Ballina"), ev, {})
+        self.assertEqual(a["winner"], b["winner"])
+        self.assertAlmostEqual(a["winner_pct"], b["winner_pct"], places=9)
+        self.assertAlmostEqual(a["exhausted"], b["exhausted"], places=6)
+
+    def test_disabled_splits_ignored(self):
+        from SRC.nsw_model import load_splits
+        self.assertNotIn("Port Stephens", load_splits())

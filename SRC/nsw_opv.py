@@ -275,9 +275,14 @@ def run_count(district, district_votes, evidence: BallotEvidence,
     return out
 
 
-def run_district(district, district_votes, evidence: BallotEvidence):
-    """Natural count plus forced ALP-LNP 2PP and ALP-ON 2CP."""
-    res = run_count(district, district_votes, evidence)
+def run_district(district, district_votes, evidence: BallotEvidence, splits: dict | None = None):
+    """Natural count plus forced ALP-LNP 2PP and ALP-ON 2CP.
+
+    With `splits` for this district the natural count is candidate-split;
+    the forced comparisons keep categories merged.
+    """
+    res = (run_count_split(district, district_votes, evidence, splits) if splits
+           else run_count(district, district_votes, evidence))
     alp_lnp = run_count(district, district_votes, evidence, keep=("ALP", "LNP"))
     alp_on = run_count(district, district_votes, evidence, keep=("ALP", "ON"))
     pick = lambda r, p: r["winner_pct"] if r["winner"] == p else r["runner_up_pct"]
@@ -287,3 +292,104 @@ def run_district(district, district_votes, evidence: BallotEvidence):
         "ALP_ON_2CP": pick(alp_on, "ALP"), "ON_ALP_2CP": pick(alp_on, "ON"),
     })
     return res
+
+
+# ---------------------------------------------------------------------------
+# Split categories: more than one candidate in a category (LIB v NAT,
+# several independents, several OTH candidates).  Six-category compression
+# was the main 2023 replay error (Wagga Wagga, Port Macquarie, Barwon, ...).
+# ---------------------------------------------------------------------------
+DEFAULT_SIBLING_SHARE = {"LNP": 0.37, "IND": 0.21, "OTH": 0.178, "ALP": 0.37, "GRN": 0.37, "ON": 0.37}
+# Share of an excluded candidate's ballots whose next preference is another
+# candidate of the same category (pooled 2023 NSW ballots, lower-polling
+# siblings: data/nsw/nsw2023_sibling_transfers.csv).  ALP/GRN/ON never had
+# two candidates in 2023 and borrow the LNP value (placeholder).
+
+
+def run_count_split(district, district_votes, evidence: BallotEvidence, splits: dict,
+                    sibling_share: dict | None = None, trace=False, shocks=None):
+    """Candidate-split OPV count.
+
+    `splits` = {category: [share, share, ...]} (shares of that category's
+    primary, summing to 1).  Each sub-candidate is a separate holder for
+    exclusion order.  When a sub-candidate is excluded while a sibling is
+    still in the count, a fraction `sibling_share[cat]` of each parcel goes to
+    the siblings (by current vote) and the rest follows the category's
+    conditional flow as if the category had been excluded.  Votes reaching a
+    split category are shared among its live sub-candidates by current vote.
+    """
+    sib = dict(DEFAULT_SIBLING_SHARE, **(sibling_share or {}))
+    votes0 = {p: float(district_votes.get(p, 0) or 0) for p in PARTIES}
+    holders = []
+    for p in PARTIES:
+        if votes0[p] <= 0:
+            continue
+        shares = [s for s in splits.get(p, [1.0]) if s > 0] or [1.0]
+        tot = sum(shares)
+        for i, s in enumerate(shares):
+            holders.append((p, i, votes0[p] * s / tot))
+    parcels = {(p, i): {o: (v if o == p else 0.0) for o in PARTIES} for p, i, v in holders}
+    alive = [(p, i) for p, i, _ in holders]
+    exhausted = {o: 0.0 for o in PARTIES}
+    total = lambda h: sum(parcels[h].values())
+    order, rows = [], []
+
+    def give(cat, amount, origin, alive_h):
+        hs = [h for h in alive_h if h[0] == cat]
+        tv = sum(total(h) for h in hs)
+        for h in hs:
+            parcels[h][origin] += amount * (total(h) / tv if tv > 0 else 1 / len(hs))
+
+    while len(alive) > 2:
+        h = min(alive, key=lambda x: (total(x), PARTIES.index(x[0]), x[1]))
+        order.append(f"{h[0]}{'' if h[1] == 0 else h[1] + 1}")
+        alive = [x for x in alive if x != h]
+        cats_after = sorted({x[0] for x in alive}, key=PARTIES.index)
+        siblings = [x for x in alive if x[0] == h[0]]
+        for o, amount in list(parcels[h].items()):
+            if amount <= 0:
+                continue
+            if siblings:
+                to_sib = amount * sib.get(h[0], 0.0)
+                give(h[0], to_sib, o, siblings)
+                rest_cats = [c for c in cats_after if c != h[0]]
+                rest = amount - to_sib
+                if rest_cats:
+                    flows, basis, *_ = evidence.conditional_flow(district, o, h[0], rest_cats)
+                    flows = shock_flows(flows, o, shocks)
+                else:
+                    flows, basis = {EXH: 1.0}, "no other category"
+            else:
+                rest = amount
+                flows, basis, *_ = evidence.conditional_flow(district, o, h[0], cats_after)
+                flows = shock_flows(flows, o, shocks)
+            for x, s in flows.items():
+                if x == EXH:
+                    exhausted[o] += rest * s
+                else:
+                    give(x, rest * s, o, alive)
+            if trace:
+                rows.append(dict(excluded=order[-1], origin=o, votes=amount, basis=basis,
+                                 to_siblings=amount - rest, **flows))
+            parcels[h][o] = 0.0
+    final = sorted(alive, key=total, reverse=True)
+    a, b = final[0], final[1]
+    cont = total(a) + total(b)
+    formal = sum(votes0.values())
+    exh_total = sum(exhausted.values())
+    cat_votes = {p: 0.0 for p in PARTIES}
+    for x in alive:
+        cat_votes[x[0]] += total(x)
+    out = {
+        "winner": a[0], "runner_up": b[0],
+        "winner_pct": total(a) / cont if cont else 0.0,
+        "runner_up_pct": total(b) / cont if cont else 0.0,
+        "margin": (total(a) / cont - 0.5) if cont else 0.0,
+        "matchup": f"{a[0]}-{b[0]}", "elimination_order": ">".join(order),
+        "final_votes": cat_votes, "exhausted": exh_total,
+        "exhaust_rate": exh_total / formal if formal else 0.0,
+        "exhausted_by_origin": exhausted, "split": True,
+    }
+    if trace:
+        out["trace"] = rows
+    return out

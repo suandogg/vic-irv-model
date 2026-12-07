@@ -15,7 +15,7 @@ from SRC.forecast_engine import binomial_interval, draw_targets, perturb_local_p
 from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_ON_DONOR_STRENGTH, DEFAULT_RETIREMENT_PP,
                            DEFAULT_SOPHOMORE_PP, NSW_DATA, apply_byelection_blend, load_adjustments,
                            load_inputs, project_primaries)
-from SRC.nsw_opv import EXH, BallotEvidence, run_count
+from SRC.nsw_opv import EXH, BallotEvidence, run_count, run_count_split
 
 MAJORITY = 47
 
@@ -39,6 +39,8 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
     inputs = apply_byelection_blend(load_inputs(), byelection_weight)
     adjustments = load_adjustments() if use_adjustments else None
     formal = dict(zip(inputs["district"], inputs["formal_2023"].astype(float)))
+    from SRC.nsw_model import load_splits
+    splits = load_splits()
     seat_rows, draw_rows = [], []
     for d in range(n):
         t = draw_targets(targets, settings, rng)
@@ -62,7 +64,9 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
         for s in seats.itertuples(index=False):
             f = formal[s.district]
             votes = {p: getattr(s, p) * f for p in PARTIES}
-            r = run_count(s.district, votes, ev, shocks=shocks)
+            sp = splits.get(s.district)
+            r = (run_count_split(s.district, votes, ev, sp, shocks=shocks) if sp
+                 else run_count(s.district, votes, ev, shocks=shocks))
             tpp = run_count(s.district, votes, ev, keep=("ALP", "LNP"), shocks=shocks)
             alp = tpp["winner_pct"] if tpp["winner"] == "ALP" else tpp["runner_up_pct"]
             counts[r["winner"]] += 1

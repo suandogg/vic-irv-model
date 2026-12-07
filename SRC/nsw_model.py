@@ -68,6 +68,23 @@ FIELD_WARNINGS = {
 }
 
 
+def load_splits(path=None) -> dict:
+    """Enabled candidate splits: {district: {category: [shares...]}} (shares normalised).
+
+    Only categories with two or more enabled candidates in a district split
+    the count (data/nsw/NSW_CANDIDATE_SPLITS.csv; sheet tab LOWER_CANDIDATE_SPLITS).
+    """
+    t = pd.read_csv(path or NSW_DATA / "NSW_CANDIDATE_SPLITS.csv")
+    t = t[t["enabled"].astype(str).str.upper().isin(["TRUE", "1", "YES"])]
+    out = {}
+    for (d, c), g in t.groupby(["district", "category"]):
+        shares = [float(x) for x in g["share_of_category"] if float(x) > 0]
+        if len(shares) >= 2:
+            tot = sum(shares)
+            out.setdefault(d, {})[c] = sorted((x / tot for x in shares), reverse=True)
+    return out
+
+
 def load_byelections() -> pd.DataFrame:
     b = pd.read_csv(NSW_DATA / "nsw_byelection_primaries.csv")
     return (b.groupby(["district", "category"])["votes"].sum()
@@ -157,11 +174,12 @@ def run_scenario(targets: dict[str, float], on_alpha: float = DEFAULT_ON_ALPHA,
                                     retirement_pp=retirement_pp, sophomore_pp=sophomore_pp,
                                     return_diagnostics=True, on_donor_strength=on_donor_strength)
     ev = evidence or make_evidence(shrinkage_k)
+    splits = load_splits()
     out = []
     for _, s in seats.iterrows():
         formal = float(s["formal_2023"])
         votes = {p: float(s[p]) * formal for p in PARTIES}
-        r = run_district(s["district"], votes, ev)
+        r = run_district(s["district"], votes, ev, splits.get(s["district"]))
         out.append({
             "district": s["district"], "region": s["region"], "seat_type": s["seat_type"],
             "held_by": s["held_by"], "retiring_2027": bool(s["retiring_2027"]),
@@ -179,8 +197,10 @@ def run_scenario(targets: dict[str, float], on_alpha: float = DEFAULT_ON_ALPHA,
 
 
 def seat_trace(district: str, primaries: dict[str, float], formal: float, ev: BallotEvidence):
+    from SRC.nsw_opv import run_count_split
     votes = {p: primaries[p] * formal for p in PARTIES}
-    return run_count(district, votes, ev, trace=True)
+    sp = load_splits().get(district)
+    return run_count_split(district, votes, ev, sp, trace=True) if sp else run_count(district, votes, ev, trace=True)
 
 
 def statewide_summary(results: pd.DataFrame) -> dict:

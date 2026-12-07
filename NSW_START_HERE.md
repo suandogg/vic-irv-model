@@ -79,6 +79,15 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
   - Exhaustion stays from the NSW ballots. The prior is keyed by parcel origin; Victoria keys by the excluded holder.
   - Effect at the poll aggregate is small (Goulburn to ON; ALP 49, ON 9), because 70–80% of LNP preferences exhaust in ALP v ON finals.
 
+## Candidate splits (added 8 Dec 2026)
+- `run_count_split` handles categories with two or more candidates (LIB v NAT, several independents, competitive OTH candidates). Each candidate is excluded on its own.
+  - An excluded candidate's parcels go a fixed share to same-category siblings: LNP 0.37, IND 0.21, OTH 0.178 (pooled 2023 ballots, `data/nsw/nsw2023_sibling_transfers.csv`). The rest follow the category's conditional flow.
+  - Forced ALP–LNP / ALP–ON comparisons stay merged.
+- 2023 backtest rule: split LNP/IND with 2+ candidates, and OTH when its top candidate had at least 10%.
+  - With exact district evidence, the largest 2CP error falls from 9.9 to 1.5 pp and 92/93 final pairs are right.
+  - Leave-one-out: 2CP MAE 1.16 → 1.09 pp, max 10.6 → 5.0 pp, final pairs 90 → 92.
+- 2027 splits come from `data/nsw/NSW_CANDIDATE_SPLITS.csv` (sheet LOWER_CANDIDATE_SPLITS). The only entry is Port Stephens (Liberal and National both endorsed). It is disabled with placeholder 50/50 shares until a split is chosen.
+
 ## Not done yet
 Candidate fields, 2027 nominations, upper house.
 

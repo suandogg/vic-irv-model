@@ -2,3 +2,4 @@ mode,winners_correct,seats,final_pair_correct,w2cp_mae_pp,w2cp_max_abs_pp,alp2pp
 district,92,93,91,0.59,10.18,0.38,0.05,0.93,0.03,Wollondilly(IND->LNP)
 pooled,92,93,90,1.14,10.64,0.76,0.06,1.68,0.46,Wollondilly(IND->LNP)
 loo,92,93,90,1.16,10.64,0.77,0.06,1.7,0.46,Wollondilly(IND->LNP)
+loo_split,92,93,92,1.09,4.96,0.77,0.06,1.52,0.75,Wollondilly(IND->LNP)

@@ -11,19 +11,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from SRC.nsw_opv import BallotEvidence, run_district, DEFAULT_SHRINKAGE_K
+import pandas as pd
+
+# 2023 candidate splits (rule adopted 8 Dec 2026): split LNP and IND whenever a
+# category had 2+ candidates, and OTH when its top candidate polled >= 10%.
+_c = pd.read_csv(ROOT.parent / "nsw_2027_ground_work/data/raw/nsw2023_la_candidates.csv")
+SPLITS = {}
+for (d, cat), g in _c.groupby(["district", "category"]):
+    if len(g) > 1 and (cat in ("LNP", "IND") or (cat == "OTH" and g.primary_share.astype(float).max() >= 0.10)):
+        v = g.primary_votes.astype(float).sort_values(ascending=False).tolist()
+        SPLITS.setdefault(d, {})[cat] = [x / sum(v) for x in v]
 from SRC.constants import PARTIES
 
 rows = list(csv.DictReader(open(ROOT / "data/nsw/nsw2023_la_results_by_district.csv")))
 out_dir = ROOT / "reports/nsw_backtest_2023"; out_dir.mkdir(parents=True, exist_ok=True)
 summary = []
-for mode in ("district", "pooled", "loo"):
+for mode in ("district", "pooled", "loo", "loo_split"):
     base = BallotEvidence(shrinkage_k=DEFAULT_SHRINKAGE_K if mode == "district" else 1e18)
     res = []
     for r in rows:
         formal = float(r["formal_votes"])
         votes = {p: float(r[f"{p}_primary"]) * formal for p in PARTIES}
-        ev = BallotEvidence(shrinkage_k=1e18, exclude_districts=[r["district"]]) if mode == "loo" else base
-        m = run_district(r["district"], votes, ev)
+        ev = BallotEvidence(shrinkage_k=1e18, exclude_districts=[r["district"]]) if mode.startswith("loo") else base
+        m = run_district(r["district"], votes, ev, SPLITS.get(r["district"]) if mode == "loo_split" else None)
         off_pair = {r["winner_cat"], r["runner_up_cat"]}
         res.append(dict(
             district=r["district"], off_winner=r["winner_cat"], model_winner=m["winner"],
