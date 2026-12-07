@@ -21,14 +21,14 @@ from datetime import date
 
 import pandas as pd
 
-from SRC.nsw_model import NSW_DATA
+from SRC.nsw_sheet_sync import nsw_path
 
 METHOD = {"version": "weighted-primary-v2-inclusive (NSW port)", "half_life_days": 21,
           "residual_split": "equal IND/OTH"}
 
 
 def load_polls(path=None) -> pd.DataFrame:
-    return pd.read_csv(path or NSW_DATA / "NSW_POLLS.csv", dtype={"poll_id": str})
+    return pd.read_csv(path or nsw_path("NSW_POLLS.csv"), dtype={"poll_id": str})
 
 
 def _num(v):
@@ -58,11 +58,18 @@ def eligibility(row, asof: date) -> list[str]:
 
 
 def _residual(row):
+    """IND+OTH remainder.  When neither IND, OTH nor a combined figure is given
+    (the sheet leaves them blank), derive it as 100 minus the reported parties
+    (decision 8 Dec 2026), provided ALP, LNP and GRN are all reported."""
     ind, oth, comb = _num(row["IND"]), _num(row["OTH"]), _num(row["IND_OTH_combined"])
     if comb is not None:
         return comb
     if ind is None and oth is None:
-        return None
+        major = [_num(row[k]) for k in ("ALP", "LNP", "GRN")]
+        if any(v is None for v in major):
+            return None
+        derived = 100 - sum(major) - (_num(row["ON"]) or 0)
+        return derived if derived >= 0 else None
     return (ind or 0) + (oth or 0)
 
 

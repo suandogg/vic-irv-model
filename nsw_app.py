@@ -7,20 +7,34 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pandas as pd
 import streamlit as st
 
-from SRC.constants import PARTIES
-from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_ON_DONOR_STRENGTH, DEFAULT_RETIREMENT_PP, DEFAULT_SOPHOMORE_PP, FIELD_WARNINGS,
-                           default_targets, run_scenario, seat_trace, statewide_summary)
-from SRC.nsw_opv import DEFAULT_SHRINKAGE_K
-
-NSW_SHEET_ID = "1Te3Z83JjV3MxXvWZvH0OQ-2tWqcPwNPnhwSJLJdfang"
-MAJORITY = 47
+from SRC.nsw_sheet_sync import nsw_path, resolve_nsw_sheet_id, sync as sync_sheet
 
 st.set_page_config(page_title="NSW 2027 · PRISM testing", layout="wide")
+
+
+@st.cache_resource(show_spinner="Reading the NSW Google Sheet…")
+def sheet_inputs():
+    """Once per server process (or on Refresh): sheet tabs -> overlay CSVs; per-tab repo fallback."""
+    return sync_sheet(st.secrets)
+
+
+SHEET = sheet_inputs()
+
+from SRC.constants import PARTIES  # noqa: E402
+from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_RETIREMENT_PP, DEFAULT_SOPHOMORE_PP,  # noqa: E402
+                           FIELD_WARNINGS, default_targets, load_primary_params, run_scenario, seat_trace,
+                           statewide_summary)
+from SRC.nsw_opv import DEFAULT_SHRINKAGE_K  # noqa: E402
+
+NSW_SHEET_ID = resolve_nsw_sheet_id(st.secrets)
+MAJORITY = 47
+PP = load_primary_params()
 st.title("NSW 2027 · PRISM testing")
 st.caption(
     "Development build (private). Central count plus simulations in the Forecast tab; 2027 candidate fields "
     "not yet modelled. Optional preferential count with exhaustion from 2023 NSWEC ballot data, blended with "
-    "One Nation final-pair priors. All settings marked provisional are copies of Victorian values pending NSW review."
+    "One Nation final-pair priors. All settings marked provisional are copies of Victorian values pending NSW review. "
+    "Editable inputs are read from the NSW testing sheet (sidebar: Data source)."
 )
 
 with st.sidebar:
@@ -30,7 +44,7 @@ with st.sidebar:
     from SRC.nsw_polls import aggregate, load_polls, model_targets
     source = st.radio("Starting primaries", ["2023 result (seat means)", "NSW poll aggregate"],
                       help="Poll aggregate: Victorian website method ported to NSW (21-day half-life, "
-                           "sqrt(n) weights, IND/OTH split as in the polls). Provisional; see data/nsw/NSW_POLLS.csv.")
+                           "sqrt(n) weights, IND/OTH split as in the polls). Provisional; polls from the sheet's POLL DATABASE tab.")
     if source == "NSW poll aggregate":
         asof = st.date_input("Poll aggregate as of", _date.today())
         agg = aggregate(load_polls(), asof)
@@ -54,13 +68,24 @@ with st.sidebar:
                      help="Share of the by-election movement kept in the seat baseline; 1 = by-election result "
                           "as the baseline, 0 = 2023 only. Provisional judgement.")
     with st.expander("Provisional settings"):
-        on_alpha = st.number_input("ON alpha", 0.0, 3.0, DEFAULT_ON_ALPHA, 0.05)
-        on_donor = st.number_input("ON donor strength (0 = proportional)", 0.0, 1.0, DEFAULT_ON_DONOR_STRENGTH, 0.05,
+        on_alpha = st.number_input("ON alpha", 0.0, 3.0, PP["ON alpha"], 0.05)
+        on_donor = st.number_input("ON donor strength (0 = proportional)", 0.0, 1.0, PP["ON_PRIMARY_DONOR_STRENGTH"], 0.05,
                                    help="Victorian D-013 seat-class sourcing of ON votes (NSW_ON_SOURCE_MATRIX).")
         shrink_k = st.number_input("District flow shrinkage k (ballots)", 0.0, 1e6, DEFAULT_SHRINKAGE_K, 500.0)
-        from SRC.nsw_model import DEFAULT_ON_PRIOR_WEIGHT
-        prior_w = st.number_input("ON final-pair prior weight", 0.0, 1.0, DEFAULT_ON_PRIOR_WEIGHT, 0.05,
+        prior_w = st.number_input("ON final-pair prior weight", 0.0, 1.0, PP["ON_FINAL_PAIR_PRIOR_WEIGHT"], 0.05,
                                   help="Blend of Victorian ALP+ON / LNP+ON priors into the 2023 NSW ballot split (exhaustion unchanged).")
+    st.header("Data source")
+    (st.success if SHEET["ok"] and all(d["status"] == "sheet" for d in SHEET["diagnostics"])
+     else st.warning)(SHEET["message"])
+    st.caption(f"Read {SHEET['synced_at']}. 2023 ballots, results and by-elections always come from the repo.")
+    if SHEET["diagnostics"]:
+        with st.expander("Tab status"):
+            st.dataframe(pd.DataFrame(SHEET["diagnostics"]), hide_index=True, width="stretch")
+    if st.button("Refresh from Google Sheet"):
+        st.cache_resource.clear()
+        st.cache_data.clear()
+        st.session_state.pop("nsw_fc", None)
+        st.rerun()
     st.link_button("Open NSW testing sheet", f"https://docs.google.com/spreadsheets/d/{NSW_SHEET_ID}/edit")
 
 
@@ -137,13 +162,13 @@ with tab_fc:
     from SRC.nsw_forecast import load_settings, simulate, summarise
     settings = load_settings()
     st.caption("Simulated elections around the central primaries above. Uncertainty settings are provisional "
-               "copies of Victorian values (data/nsw/NSW_FORECAST_PARAMS.csv); no NSW polling is fitted, so "
+               "copies of Victorian values (sheet tab FORECAST PARAMS); no NSW polling is fitted, so "
                "probabilities are conditional on the primaries entered. About 0.1 s per draw.")
     c1, c2 = st.columns(2)
     n_draws = c1.number_input("Simulations", 10, 5000, int(settings["SIMULATIONS"]), 10)
     seed = c2.number_input("Seed", 0, 2**32 - 1, int(settings["SEED"]), 1)
     with st.expander("Uncertainty settings (provisional)"):
-        st.dataframe(pd.read_csv(Path(__file__).resolve().parent / "data/nsw/NSW_FORECAST_PARAMS.csv"),
+        st.dataframe(pd.read_csv(nsw_path("NSW_FORECAST_PARAMS.csv")),
                      hide_index=True, width="stretch")
     if st.button("Run simulations", type="primary"):
         bar = st.progress(0.0)

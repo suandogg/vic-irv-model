@@ -57,7 +57,7 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - `data/nsw/NSW_POLLS.csv`: 35 NSW state voting-intention rows, May 2023 to Nov 2026. Sources are the Wikipedia opinion-polling page and Poll Bludger for the two November 2026 polls. Where IND+OTH was not reported, it is derived as 100 minus the reported parties (noted per row).
 - `SRC/nsw_polls.py` ports the Victorian website method `weighted-primary-v2-inclusive`: 21-day half-life, sqrt(n), ON + IND/OTH as one remainder, ON only from polls that report it, no house effects.
   - Eligibility follows the Victorian federal rule (ALP/LNP/GRN reported, total 98–102, sample size known).
-  - Model targets split IND/OTH equally (the Victorian approved split; provisional for NSW).
+  - Model targets split IND/OTH by the poll-weighted IND share (decision 8 Dec, below).
 - Aggregate at 6 Dec 2026, from 28 eligible polls with the two November polls carrying about 89% of the weight: ALP 30.0, LNP 23.4, GRN 13.7, ON 24.4, IND+OTH 8.6. Stable for half-lives of 7–90 days.
 - The app has a "Starting primaries" choice: 2023 result (default) or the NSW poll aggregate as of a date.
 - **Review before use:**
@@ -70,7 +70,7 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - Matrix `data/nsw/NSW_ON_SOURCE_MATRIX.csv`, copied from the Victorian PARAMS ON Vote source matrix. NSW seat types are mapped to Victorian classes: Inner Metro = Inner Ring, Metro Fringe = Peri-urban.
 - Params `data/nsw/NSW_PRIMARY_PARAMS.csv`: donor strength 0.35; OTH depletion 0.75 between 10% and 30% ON (1/3 to ALP, 2/3 to LNP).
 - Simulations draw donor strength with SD 0.05 (Victorian FORECAST PARAMS). The app has a donor strength control.
-- Sheet mirrors (snapshots; the app reads the repo): LOWER_PRIMARY_INPUTS and LOWER_ON_SOURCE_MATRIX.
+- Sheet tabs LOWER_PRIMARY_INPUTS and LOWER_ON_SOURCE_MATRIX hold these inputs; the app reads them (see Sheet inputs).
 - Effect at the poll aggregate: ALP 50, LNP 29, ON 9, GRN 3, IND 2 (proportional gave ALP 52, ON 8). Independents barely move. Their collapse comes from the equal IND/OTH split (IND 4.3% vs 8.8% in 2023): holding IND at 6–7.4% gives 7 IND seats, and at 8.6% gives 11.
 
 ## Decisions 8 Dec 2026
@@ -88,6 +88,25 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
   - With exact district evidence, the largest 2CP error falls from 9.9 to 1.5 pp and 92/93 final pairs are right.
   - Leave-one-out: 2CP MAE 1.16 → 1.09 pp, max 10.6 → 5.0 pp, final pairs 90 → 92.
 - 2027 splits come from `data/nsw/NSW_CANDIDATE_SPLITS.csv` (sheet LOWER_CANDIDATE_SPLITS). The only entry is Port Stephens (Liberal and National both endorsed). It is disabled with placeholder 50/50 shares until a split is chosen.
+
+## Sheet inputs (added 8 Dec 2026)
+- The app reads its editable inputs from the NSW testing sheet, not the committed CSVs. `SRC/nsw_sheet_sync.py` reads the tabs in one batch request at app start and on **Refresh from Google Sheet**. It converts them to the repo CSV layout in a temporary overlay folder. Every loader goes through `nsw_path()`, which uses the overlay copy if there is one and the repo copy otherwise.
+
+  | Sheet tab | Replaces |
+  |---|---|
+  | LOWER_PRIMARY_INPUTS (+ SEAT HELPER current party and retirements) | `NSW_PRIMARY_INPUTS.csv` (region, seat type, holder, PVIs, ON strength; 2023 results and formal votes stay from the repo) |
+  | LOWER_SEAT_ADJUSTMENTS | `NSW_SEAT_ADJUSTMENTS.csv` (LIB/NAT read as LNP; rows with no flag and no effect dropped) |
+  | POLL DATABASE | `NSW_POLLS.csv` (ONP read as ON; rows with status Excluded, Rejected, Superseded, Duplicate or Withdrawn are left out; Draft rows are used) |
+  | LOWER_ON_SOURCE_MATRIX | `NSW_ON_SOURCE_MATRIX.csv` and `NSW_PRIMARY_PARAMS.csv` (Parameter block) |
+  | FORECAST PARAMS | `NSW_FORECAST_PARAMS.csv` |
+  | LOWER_CANDIDATE_SPLITS | `NSW_CANDIDATE_SPLITS.csv` |
+  | LOWER_ON_FINAL_PAIR_PRIORS | `NSW_ON_FINAL_PAIR_PRIORS.csv` |
+
+- Fallback works tab by tab. A tab that is missing or fails validation keeps the committed CSV. Validation covers columns, numbers, all 93 districts, matrix rows and priors summing to 1, and required parameters. With no credentials or no connection, everything comes from the repo. The sidebar **Data source** panel shows the status of each tab.
+- Credentials follow the Victorian convention: Streamlit secret `gcp_service_account`, or a local `credentials.json` (gitignored). The service account needs view access to the NSW sheet. The sheet ID can be overridden with secret or env `NSW_SHEET_ID`.
+- The poll aggregate now derives a blank IND/OTH residual itself (100 minus the reported parties), so the sheet can leave it blank as the guide says.
+- Historical evidence always comes from the repo: 2023 ballots and results, by-elections, members, sibling transfers and default targets.
+- The CSVs in `data/nsw` are a fallback. Refresh them from the sheet before a release.
 
 ## Not done yet
 Candidate fields, 2027 nominations, upper house.

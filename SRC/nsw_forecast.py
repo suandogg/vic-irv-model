@@ -12,8 +12,9 @@ import pandas as pd
 
 from SRC.constants import PARTIES
 from SRC.forecast_engine import binomial_interval, draw_targets, perturb_local_primaries
+from SRC.nsw_sheet_sync import nsw_path
 from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_ON_DONOR_STRENGTH, DEFAULT_RETIREMENT_PP,
-                           DEFAULT_SOPHOMORE_PP, NSW_DATA, apply_byelection_blend, load_adjustments,
+                           DEFAULT_SOPHOMORE_PP, apply_byelection_blend, load_adjustments,
                            load_inputs, project_primaries)
 from SRC.nsw_opv import EXH, BallotEvidence, run_count, run_count_split
 
@@ -21,7 +22,7 @@ MAJORITY = 47
 
 
 def load_settings(path=None) -> dict:
-    t = pd.read_csv(path or NSW_DATA / "NSW_FORECAST_PARAMS.csv")
+    t = pd.read_csv(path or nsw_path("NSW_FORECAST_PARAMS.csv"))
     out = dict(zip(t["Parameter"], t["Value"].astype(float)))
     out["SIMULATIONS"] = int(out["SIMULATIONS"]); out["SEED"] = int(out["SEED"])
     return out

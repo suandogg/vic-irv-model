@@ -19,20 +19,21 @@ from SRC.constants import PARTIES
 from SRC.legacy_primary_model import (apply_on_primary_donor_geography, apply_seat_primary_adjustments,
                                      build_corrected_primary_table, deplete_on_primary_source_matrix)
 from SRC.seat_adjustments_loader import load_lower_seat_adjustments
+from SRC.nsw_sheet_sync import nsw_path
 from SRC.nsw_opv import BallotEvidence, DEFAULT_SHRINKAGE_K, OnFinalPairPrior, run_count, run_district
 
 ROOT = Path(__file__).resolve().parents[1]
-NSW_DATA = ROOT / "data" / "nsw"
+NSW_DATA = ROOT / "data" / "nsw"  # repo copies; loaders go through nsw_path (sheet overlay first)
 
 
 def load_primary_params() -> dict:
-    t = pd.read_csv(NSW_DATA / "NSW_PRIMARY_PARAMS.csv")
+    t = pd.read_csv(nsw_path("NSW_PRIMARY_PARAMS.csv"))
     return dict(zip(t["Parameter"], t["Value"].astype(float)))
 
 
 def load_on_source_matrix() -> dict:
     """NSW seat type -> donor shares (Victorian D-013 matrix, mapped by class)."""
-    t = pd.read_csv(NSW_DATA / "NSW_ON_SOURCE_MATRIX.csv")
+    t = pd.read_csv(nsw_path("NSW_ON_SOURCE_MATRIX.csv"))
     return {r.seat_type: {p: float(getattr(r, p)) for p in ("ALP", "LNP", "GRN", "IND", "OTH")}
             for r in t.itertuples()}
 
@@ -44,10 +45,12 @@ DEFAULT_ON_PRIOR_WEIGHT = _PP["ON_FINAL_PAIR_PRIOR_WEIGHT"]
 
 
 def make_evidence(shrinkage_k: float = DEFAULT_SHRINKAGE_K,
-                  on_prior_weight: float = DEFAULT_ON_PRIOR_WEIGHT) -> BallotEvidence:
+                  on_prior_weight: float | None = None) -> BallotEvidence:
     """Model evidence: 2023 ballot flows blended with ON final-pair priors."""
-    seats = pd.read_csv(NSW_DATA / "NSW_PRIMARY_INPUTS.csv")
-    prior = OnFinalPairPrior(NSW_DATA / "NSW_ON_FINAL_PAIR_PRIORS.csv",
+    if on_prior_weight is None:
+        on_prior_weight = load_primary_params()["ON_FINAL_PAIR_PRIOR_WEIGHT"]
+    seats = pd.read_csv(nsw_path("NSW_PRIMARY_INPUTS.csv"))
+    prior = OnFinalPairPrior(nsw_path("NSW_ON_FINAL_PAIR_PRIORS.csv"),
                              dict(zip(seats["district"], seats["seat_type"])), on_prior_weight)
     return BallotEvidence(shrinkage_k=shrinkage_k, prior=prior)
 # Victorian PARAMS defaults (RETIRING_INCUMBENT_PENALTY_PP, SOPHOMORE_SURGE_BONUS_PP); provisional for NSW.
@@ -74,7 +77,7 @@ def load_splits(path=None) -> dict:
     Only categories with two or more enabled candidates in a district split
     the count (data/nsw/NSW_CANDIDATE_SPLITS.csv; sheet tab LOWER_CANDIDATE_SPLITS).
     """
-    t = pd.read_csv(path or NSW_DATA / "NSW_CANDIDATE_SPLITS.csv")
+    t = pd.read_csv(path or nsw_path("NSW_CANDIDATE_SPLITS.csv"))
     t = t[t["enabled"].astype(str).str.upper().isin(["TRUE", "1", "YES"])]
     out = {}
     for (d, c), g in t.groupby(["district", "category"]):
@@ -86,7 +89,7 @@ def load_splits(path=None) -> dict:
 
 
 def load_byelections() -> pd.DataFrame:
-    b = pd.read_csv(NSW_DATA / "nsw_byelection_primaries.csv")
+    b = pd.read_csv(nsw_path("nsw_byelection_primaries.csv"))
     return (b.groupby(["district", "category"])["votes"].sum()
              / b.groupby("district")["votes"].sum()).rename("share").reset_index()
 
@@ -123,16 +126,16 @@ def apply_byelection_blend(inputs: pd.DataFrame, weight: float = DEFAULT_BYELECT
 
 
 def load_inputs() -> pd.DataFrame:
-    return pd.read_csv(NSW_DATA / "NSW_PRIMARY_INPUTS.csv")
+    return pd.read_csv(nsw_path("NSW_PRIMARY_INPUTS.csv"))
 
 
 def default_targets() -> dict[str, float]:
-    t = pd.read_csv(NSW_DATA / "NSW_DEFAULT_TARGETS.csv")
+    t = pd.read_csv(nsw_path("NSW_DEFAULT_TARGETS.csv"))
     return dict(zip(t["party"], t["target_pct"].astype(float)))
 
 
 def load_adjustments() -> pd.DataFrame:
-    return load_lower_seat_adjustments(str(NSW_DATA / "NSW_SEAT_ADJUSTMENTS.csv"))
+    return load_lower_seat_adjustments(str(nsw_path("NSW_SEAT_ADJUSTMENTS.csv")))
 
 
 def project_primaries(inputs: pd.DataFrame, targets: dict[str, float],
@@ -146,11 +149,12 @@ def project_primaries(inputs: pd.DataFrame, targets: dict[str, float],
         # matrix at the scenario ON level, then donor geography, then seat adjustments.
         tot = sum(float(v) for v in targets.values())
         on_level = float(targets["ON"]) / tot * 100 if tot else 0.0
+        pp = load_primary_params()  # read per call so a sheet refresh takes effect
         matrix = deplete_on_primary_source_matrix(
             load_on_source_matrix(), on_level=on_level,
-            max_depletion=_PP["ON_PRIMARY_OTH_DEPLETION_STRENGTH"],
-            start_level=_PP["ON_PRIMARY_OTH_DEPLETION_START"],
-            full_level=_PP["ON_PRIMARY_OTH_DEPLETION_FULL"])
+            max_depletion=pp["ON_PRIMARY_OTH_DEPLETION_STRENGTH"],
+            start_level=pp["ON_PRIMARY_OTH_DEPLETION_START"],
+            full_level=pp["ON_PRIMARY_OTH_DEPLETION_FULL"])
         seats = apply_on_primary_donor_geography(
             primary_inputs=inputs, current=seats, targets=targets, source_matrix=matrix,
             strength=on_donor_strength, on_alpha=on_alpha)
