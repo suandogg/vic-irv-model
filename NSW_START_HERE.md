@@ -78,6 +78,7 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - The 2023 ballot flows are blended with priors because ON is inserted far above its 2023 level. `OnFinalPairPrior` blends the Victorian ON_SPECIAL_SCENARIO_PRIORS (`data/nsw/NSW_ON_FINAL_PAIR_PRIORS.csv`) into the non-exhausted split for ALP+ON and LNP+ON final contests, with weight 0.5 (provisional, `ON_FINAL_PAIR_PRIOR_WEIGHT`).
   - Exhaustion stays from the NSW ballots. The prior is keyed by parcel origin; Victoria keys by the excluded holder.
   - Effect at the poll aggregate is small (Goulburn to ON; ALP 49, ON 9), because 70–80% of LNP preferences exhaust in ALP v ON finals.
+  - The ON-origin prior (ALP+LNP alive) is ALP 0.275 / LNP 0.725, from the AEC 2025 federal NSW TCP flow by party, pooled over all NSW TCP contests. It is close to the 2023 NSW ballot split (31/69), so it barely moves results.
 
 ## Candidate splits (added 8 Dec 2026)
 - `run_count_split` handles categories with two or more candidates (LIB v NAT, several independents, competitive OTH candidates). Each candidate is excluded on its own.
