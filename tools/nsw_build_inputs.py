@@ -3,9 +3,11 @@
 Provisional NSW choices (each flagged in NSW_START_HERE.md, not decided):
 - PVI = 2023 LA seat share minus the 93-seat mean (2023 only; Victoria's
   75/25 two-election weighting is not available on current NSW boundaries).
-- ON_strength = 2023 Legislative Council One Nation (group Q) above-the-line
-  share of formal LC votes in each district, because ON stood in only 17 LA
-  seats in 2023 (Victoria uses federal geography for the same reason).
+- ON_strength = 2025 federal House One Nation share allocated to districts by
+  SA1 (tools/nsw_build_on_strength.py), divided by the NSW federal ON share:
+  the Victorian D-012 method, because ON stood in only 17 LA seats in 2023.
+  The earlier proxy (2023 LC group Q ATL share) is kept as ON_strength_lc2023
+  for comparison only.
 """
 import csv
 from pathlib import Path
@@ -20,6 +22,7 @@ def build():
     res = {r["district"]: r for r in csv.DictReader(open(D / "nsw2023_la_results_by_district.csv"))}
     seat = {r["district"]: r for r in csv.DictReader(open(D / "nsw_seat_helper_snapshot.csv"))}
     lc = {r["district"]: r for r in csv.DictReader(open(D / "nsw2023_lc_atl_by_district.csv"))}
+    fed = {r["district"]: r for r in csv.DictReader(open(D / "nsw_on_strength_fed2025.csv"))}
     names = sorted(res)
     assert set(names) == set(seat) == set(lc) and len(names) == 93
     mean = {p: sum(float(res[n][f"{p}_primary"]) for n in names) / len(names) for p in PARTIES}
@@ -33,7 +36,8 @@ def build():
         }
         for p in PVI_PARTIES:
             row[f"{p}_pvi"] = round(float(r[f"{p}_primary"]) - mean[p], 6)
-        row["ON_strength"] = round(float(lc[n]["grp_Q"]) / float(lc[n]["Formal"]), 6)
+        row["ON_strength"] = float(fed[n]["ON_strength_fed2025"])
+        row["ON_strength_lc2023"] = round(float(lc[n]["grp_Q"]) / float(lc[n]["Formal"]), 6)
         for p in PARTIES:
             row[f"{p}_2023"] = r[f"{p}_primary"]
         rows.append(row)

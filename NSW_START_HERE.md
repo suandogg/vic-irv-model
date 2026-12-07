@@ -22,7 +22,12 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 
 ## Provisional input choices (need review)
 - PVI comes from 2023 only (no 75/25 two-election weighting on current boundaries).
-- ON geography comes from the 2023 LC One Nation (group Q) ATL share by district (`data/nsw/nsw2023_lc_atl_by_district.csv`, from NSWEC `SGE 2023 LC Final Votes.xlsx`). ON alpha is 0.8, copied from the Victorian PARAMS.
+- **ON geography (updated 7 Dec 2026, Victorian D-012 method):** `tools/nsw_build_on_strength.py` turns the 2025 federal House One Nation vote into a seat index.
+  - Booth ON shares (declaration votes use the division's vote-type share) are applied to AEC 'votes by SA1'.
+  - SA1s are split across districts by Mesh Block area (ABS SED 2025 + MB 2021).
+  - ON_strength = district share / NSW share (6.02%). District federal ON shares run from 1.5% (Willoughby) to 15.9% (Cessnock). Correlation with the old 2023 LC proxy is 0.75.
+  - Output: `data/nsw/nsw_on_strength_fed2025.csv`; 8 votes unmatched. Raw inputs are in `nsw_2027_ground_work/data/raw/federal2025/`.
+  - ON alpha is 0.8 (Victorian PARAMS). The LC proxy is kept as `ON_strength_lc2023` for comparison only.
 - Seat-mean calibration (Victorian R-06 denominator issue) is kept; the app also shows formal-weighted figures.
 - Seat types come from the proposed density/region rule in the sheet's SEAT HELPER.
 
@@ -48,6 +53,7 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - Speed is about 0.1 s per draw on the Cowork VM (200 draws ≈ 20 s).
 
 ## Polls (added 6 Dec 2026)
+- Polls are also in the NSW sheet tab **POLL DATABASE** (Victorian layout and checks, all rows Draft). Following the Victorian guide, IND+OTH is left blank where unreported.
 - `data/nsw/NSW_POLLS.csv`: 35 NSW state voting-intention rows, May 2023 to Nov 2026. Sources are the Wikipedia opinion-polling page and Poll Bludger for the two November 2026 polls. Where IND+OTH was not reported, it is derived as 100 minus the reported parties (noted per row).
 - `SRC/nsw_polls.py` ports the Victorian website method `weighted-primary-v2-inclusive`: 21-day half-life, sqrt(n), ON + IND/OTH as one remainder, ON only from polls that report it, no house effects.
   - Eligibility follows the Victorian federal rule (ALP/LNP/GRN reported, total 98–102, sample size known).
@@ -57,7 +63,7 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - **Review before use:**
   - Polls are statewide formal-vote shares, while the model calibrates to the 93-seat mean (R-06).
   - The equal split puts IND at about 4.3% against 8.8% in 2023, and IND seats fall from 9 to 4 centrally. Statewide polls likely understate local independents.
-  - ON at about 24% is far beyond the 2023 evidence (1.8%, 17 seats) for both ON geography and ON preference flows.
+  - ON at about 24% is far beyond the 2023 evidence (1.8%, 17 seats) for ON preference flows. The Victorian ON donor geography (D-013, ON_PRIMARY_DONOR_STRENGTH 0.35) is not ported, so ON growth comes proportionally from every party, including local independents.
 
 ## Not done yet
 ON donor geography, candidate fields, 2027 nominations, upper house.
