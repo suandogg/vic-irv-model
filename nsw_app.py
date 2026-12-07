@@ -18,8 +18,9 @@ MAJORITY = 47
 st.set_page_config(page_title="NSW 2027 · PRISM testing", layout="wide")
 st.title("NSW 2027 · PRISM testing")
 st.caption(
-    "Development build. Deterministic central count only: no simulations, "
-    "candidate fields or polling. Optional preferential count with exhaustion from 2023 NSWEC ballot data."
+    "Development build (private). Central count plus simulations in the Forecast tab; 2027 candidate fields "
+    "not yet modelled. Optional preferential count with exhaustion from 2023 NSWEC ballot data, blended with "
+    "One Nation final-pair priors. All settings marked provisional are copies of Victorian values pending NSW review."
 )
 
 with st.sidebar:
