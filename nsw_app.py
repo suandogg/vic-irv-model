@@ -22,8 +22,8 @@ SHEET = sheet_inputs()
 
 from SRC.constants import PARTIES  # noqa: E402
 from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_RETIREMENT_PP, DEFAULT_SOPHOMORE_PP,  # noqa: E402
-                           FIELD_WARNINGS, default_targets, load_primary_params, run_scenario, seat_trace,
-                           statewide_summary)
+                           FIELD_WARNINGS, TRIAL_GRN_PERSISTENCE, default_targets, load_primary_params,
+                           run_scenario, seat_trace, statewide_summary)
 from SRC.nsw_opv import DEFAULT_SHRINKAGE_K  # noqa: E402
 
 NSW_SHEET_ID = resolve_nsw_sheet_id(st.secrets)
@@ -74,6 +74,14 @@ with st.sidebar:
         shrink_k = st.number_input("District flow shrinkage k (ballots)", 0.0, 1e6, DEFAULT_SHRINKAGE_K, 500.0)
         prior_w = st.number_input("ON final-pair prior weight", 0.0, 1.0, PP["ON_FINAL_PAIR_PRIOR_WEIGHT"], 0.05,
                                   help="Blend of Victorian ALP+ON / LNP+ON priors into the 2023 NSW ballot split (exhaustion unchanged).")
+        st.caption("Trials (off by default; not adopted). Each is supported by at least two of Vic 2026, SA 2026 and federal 2025.")
+        grn_trial = st.checkbox(f"Trial: Greens persistence {TRIAL_GRN_PERSISTENCE}", False,
+                                help="Shrinks Greens seat leans to this share of the 2023 lean before calibration. "
+                                     "Observed shrinkage: Vic 0.91, SA 0.86, federal 0.84.")
+        edu_trial = st.checkbox("Trial: ON education term", False,
+                                help="ON index = 0.4 x log(ON_strength) - 0.02 x bachelor-or-higher % (estimated from the "
+                                     "NSWPL tertiary column). Common setting fitted across Vic 2026, SA 2026 and federal 2022-25.")
+        grn_p = TRIAL_GRN_PERSISTENCE if grn_trial else 1.0
     st.header("Data source")
     (st.success if SHEET["ok"] and all(d["status"] == "sheet" for d in SHEET["diagnostics"])
      else st.warning)(SHEET["message"])
@@ -90,10 +98,12 @@ with st.sidebar:
 
 
 @st.cache_data(show_spinner="Counting 93 districts…")
-def cached(targets_items, on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor, prior_w):
+def cached(targets_items, on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor, prior_w,
+           grn_p=1.0, edu_trial=False):
     res, _, diag = run_scenario(dict(targets_items), on_alpha=on_alpha, evidence=evidence(shrink_k, prior_w),
                                 use_adjustments=use_adj, retirement_pp=ret_pp, sophomore_pp=soph_pp,
-                                return_diagnostics=True, byelection_weight=by_w, on_donor_strength=on_donor)
+                                return_diagnostics=True, byelection_weight=by_w, on_donor_strength=on_donor,
+                                grn_persistence=grn_p, on_edu_trial=edu_trial)
     return res, diag
 
 
@@ -107,7 +117,8 @@ if total <= 0:
     st.error("Enter at least one positive primary.")
     st.stop()
 
-res, adj_diag = cached(tuple(sorted(targets.items())), on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor, prior_w)
+res, adj_diag = cached(tuple(sorted(targets.items())), on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor, prior_w,
+                       grn_p, edu_trial)
 summ = statewide_summary(res)
 
 cols = st.columns(len(PARTIES) + 2)
@@ -175,7 +186,8 @@ with tab_fc:
         draws, seat_draws = simulate(dict(targets), settings, n=int(n_draws), seed=int(seed),
                                      evidence=evidence(shrink_k, prior_w), use_adjustments=use_adj, on_alpha=on_alpha,
                                      retirement_pp=ret_pp, sophomore_pp=soph_pp, byelection_weight=by_w,
-                                     progress=bar.progress, on_donor_strength=on_donor)
+                                     progress=bar.progress, on_donor_strength=on_donor,
+                                     grn_persistence=grn_p, on_edu_trial=edu_trial)
         st.session_state["nsw_fc"] = (draws, seat_draws, int(n_draws), int(seed))
     if "nsw_fc" in st.session_state:
         draws, seat_draws, n_used, seed_used = st.session_state["nsw_fc"]

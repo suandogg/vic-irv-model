@@ -61,6 +61,28 @@ DEFAULT_SOPHOMORE_PP = 1.0
 # the 2023 seat baseline with a discount for by-election effects.
 BYELECTION_SEATS = ("Kiama", "Pittwater")
 DEFAULT_BYELECTION_WEIGHT = 0.5  # provisional judgement: share of the by-election movement kept
+
+# Trial settings (8 Dec 2026), OFF by default: not adopted. Both pass Callum's two-of-three-elections rule.
+# - GRN persistence: Greens seat deviations shrank to ~0.86-0.91 of the prior lean (Vic 0.91, SA 0.86, Fed 0.86).
+# - ON education term: log ON index = 0.4*log(ON_strength) - 0.02*bachelor+% (pooled common setting; fits Vic 2026,
+#   SA 2026 and Fed 2022->25). NSW bachelor+ is estimated from the NSWPL tertiary column (tools/nsw_build_bachelor_estimate.py).
+TRIAL_GRN_PERSISTENCE = 0.88
+TRIAL_ON_EDU_PRIOR_EXPONENT = 0.4
+TRIAL_ON_EDU_SLOPE_PER_PP = -0.02
+
+
+def apply_on_edu_trial(inputs: pd.DataFrame, on_alpha: float) -> pd.DataFrame:
+    """Return inputs with ON_strength replaced so that ON_strength**on_alpha follows the education trial index."""
+    import numpy as np
+    b = pd.read_csv(nsw_path("nsw_bachelor_plus_estimate.csv")).set_index("district")["bachelor_plus_est_pct"]
+    out = inputs.copy()
+    missing = set(out["district"]) - set(b.index)
+    if missing:
+        raise ValueError(f"No bachelor+ estimate for: {sorted(missing)}")
+    log_idx = (TRIAL_ON_EDU_PRIOR_EXPONENT * np.log(out["ON_strength"].astype(float))
+               + TRIAL_ON_EDU_SLOPE_PER_PP * out["district"].map(b).astype(float))
+    out["ON_strength"] = np.exp(log_idx / float(on_alpha))
+    return out
 PVI_PARTIES = ["ALP", "LNP", "GRN", "IND", "OTH"]
 
 FIELD_WARNINGS = {
@@ -142,8 +164,11 @@ def project_primaries(inputs: pd.DataFrame, targets: dict[str, float],
                       on_alpha: float = DEFAULT_ON_ALPHA, adjustments: pd.DataFrame | None = None,
                       retirement_pp: float = DEFAULT_RETIREMENT_PP,
                       sophomore_pp: float = DEFAULT_SOPHOMORE_PP, return_diagnostics: bool = False,
-                      on_donor_strength: float = DEFAULT_ON_DONOR_STRENGTH):
-    seats = build_corrected_primary_table(primary_inputs=inputs, targets=targets, on_alpha=on_alpha)
+                      on_donor_strength: float = DEFAULT_ON_DONOR_STRENGTH,
+                      grn_persistence: float = 1.0):
+    seats = build_corrected_primary_table(
+        primary_inputs=inputs, targets=targets, on_alpha=on_alpha,
+        pvi_strengths=None if grn_persistence == 1.0 else {"GRN": float(grn_persistence)})
     if on_donor_strength > 0:
         # Same order as the Victorian primary_pipeline: OTH depletion of the source
         # matrix at the scenario ON level, then donor geography, then seat adjustments.
@@ -171,12 +196,16 @@ def run_scenario(targets: dict[str, float], on_alpha: float = DEFAULT_ON_ALPHA,
                  use_adjustments: bool = True, retirement_pp: float = DEFAULT_RETIREMENT_PP,
                  sophomore_pp: float = DEFAULT_SOPHOMORE_PP, return_diagnostics: bool = False,
                  byelection_weight: float = DEFAULT_BYELECTION_WEIGHT,
-                 on_donor_strength: float = DEFAULT_ON_DONOR_STRENGTH):
+                 on_donor_strength: float = DEFAULT_ON_DONOR_STRENGTH,
+                 grn_persistence: float = 1.0, on_edu_trial: bool = False):
     inputs = apply_byelection_blend(load_inputs(), byelection_weight)
+    if on_edu_trial:
+        inputs = apply_on_edu_trial(inputs, on_alpha)
     seats, diag = project_primaries(inputs, targets, on_alpha,
                                     adjustments=load_adjustments() if use_adjustments else None,
                                     retirement_pp=retirement_pp, sophomore_pp=sophomore_pp,
-                                    return_diagnostics=True, on_donor_strength=on_donor_strength)
+                                    return_diagnostics=True, on_donor_strength=on_donor_strength,
+                                    grn_persistence=grn_persistence)
     ev = evidence or make_evidence(shrinkage_k)
     splits = load_splits()
     out = []

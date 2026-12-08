@@ -14,7 +14,7 @@ from SRC.constants import PARTIES
 from SRC.forecast_engine import binomial_interval, draw_targets, perturb_local_primaries
 from SRC.nsw_sheet_sync import nsw_path
 from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_ON_DONOR_STRENGTH, DEFAULT_RETIREMENT_PP,
-                           DEFAULT_SOPHOMORE_PP, apply_byelection_blend, load_adjustments,
+                           DEFAULT_SOPHOMORE_PP, apply_byelection_blend, apply_on_edu_trial, load_adjustments,
                            load_inputs, project_primaries)
 from SRC.nsw_opv import EXH, BallotEvidence, run_count, run_count_split
 
@@ -31,7 +31,8 @@ def load_settings(path=None) -> dict:
 def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence | None = None,
              use_adjustments=True, on_alpha=DEFAULT_ON_ALPHA, retirement_pp=DEFAULT_RETIREMENT_PP,
              sophomore_pp=DEFAULT_SOPHOMORE_PP, byelection_weight=DEFAULT_BYELECTION_WEIGHT,
-             progress=None, on_donor_strength=DEFAULT_ON_DONOR_STRENGTH):
+             progress=None, on_donor_strength=DEFAULT_ON_DONOR_STRENGTH,
+             grn_persistence=1.0, on_edu_trial=False):
     settings = dict(settings or load_settings())
     n = int(n or settings["SIMULATIONS"]); seed = int(settings["SEED"] if seed is None else seed)
     rng = np.random.default_rng(seed)
@@ -55,8 +56,11 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
         soph = float(np.clip(sophomore_pp + rng.normal(0, settings["SOPHOMORE_EFFECT_SD_PP"]), 0, 10))
         donor = float(np.clip(on_donor_strength + rng.normal(0, settings.get("ON_DONOR_STRENGTH_SD", 0.0)), 0, 1)) \
             if on_donor_strength > 0 else 0.0
-        seats = project_primaries(inputs, t, alpha, adjustments=adjustments,
-                                  retirement_pp=ret, sophomore_pp=soph, on_donor_strength=donor)
+        # The education trial index is defined on ON_strength**alpha, so it is rebuilt for each drawn alpha.
+        draw_inputs = apply_on_edu_trial(inputs, alpha) if on_edu_trial else inputs
+        seats = project_primaries(draw_inputs, t, alpha, adjustments=adjustments,
+                                  retirement_pp=ret, sophomore_pp=soph, on_donor_strength=donor,
+                                  grn_persistence=grn_persistence)
         seats = perturb_local_primaries(seats, settings, rng)
         shocks = {"sd": settings["NSW_PREF_LOG_SD"],
                   "z": {o: dict(zip(PARTIES + [EXH], rng.normal(size=len(PARTIES) + 1))) for o in PARTIES}}
