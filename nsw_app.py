@@ -79,8 +79,8 @@ with st.sidebar:
                                 help="Shrinks Greens seat leans to this share of the 2023 lean before calibration. "
                                      "Observed shrinkage: Vic 0.91, SA 0.86, federal 0.84.")
         edu_trial = st.checkbox("Trial: ON education term", False,
-                                help="ON index = 0.4 x log(ON_strength) - 0.02 x bachelor-or-higher % (estimated from the "
-                                     "NSWPL tertiary column). Common setting fitted across Vic 2026, SA 2026 and federal 2022-25.")
+                                help="ON index = 0.6 x log(ON_strength) - 0.01 x bachelor-or-higher % (estimated from the "
+                                     "NSWPL tertiary column). Setting validated on the Senate-adjusted ON geography (Vic 2026, SA 2026).")
         grn_p = TRIAL_GRN_PERSISTENCE if grn_trial else 1.0
     st.header("Data source")
     (st.success if SHEET["ok"] and all(d["status"] == "sheet" for d in SHEET["diagnostics"])

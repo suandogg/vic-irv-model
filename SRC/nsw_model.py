@@ -64,11 +64,13 @@ DEFAULT_BYELECTION_WEIGHT = 0.5  # provisional judgement: share of the by-electi
 
 # Trial settings (8 Dec 2026), OFF by default: not adopted. Both pass Callum's two-of-three-elections rule.
 # - GRN persistence: Greens seat deviations shrank to ~0.86-0.91 of the prior lean (Vic 0.91, SA 0.86, Fed 0.86).
-# - ON education term: log ON index = 0.4*log(ON_strength) - 0.02*bachelor+% (pooled common setting; fits Vic 2026,
-#   SA 2026 and Fed 2022->25). NSW bachelor+ is estimated from the NSWPL tertiary column (tools/nsw_build_bachelor_estimate.py).
+# - ON education term: log ON index = 0.6*log(ON_strength) - 0.01*bachelor+%. ON_strength is Senate-adjusted (NSW-D14),
+#   and on a Senate-based prior this is the setting that helped across Vic 2026 and SA 2026 (federal flat). Stacking the
+#   earlier House-prior setting (0.4, -0.02) on the Senate prior double-counts. NSW bachelor+ is estimated from the
+#   NSWPL tertiary column (tools/nsw_build_bachelor_estimate.py).
 TRIAL_GRN_PERSISTENCE = 0.88
-TRIAL_ON_EDU_PRIOR_EXPONENT = 0.4
-TRIAL_ON_EDU_SLOPE_PER_PP = -0.02
+TRIAL_ON_EDU_PRIOR_EXPONENT = 0.6
+TRIAL_ON_EDU_SLOPE_PER_PP = -0.01
 
 
 def apply_on_edu_trial(inputs: pd.DataFrame, on_alpha: float) -> pd.DataFrame:
