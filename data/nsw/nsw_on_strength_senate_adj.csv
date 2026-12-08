@@ -1,0 +1,94 @@
+district,ON_strength_house2025,senate_adj_factor,ON_strength_senate_adj,main_division,main_division_weight
+Albury,1.045506,1.4803,1.533396,Farrer,0.959
+Auburn,0.473973,0.9235,0.433658,Blaxland,0.78
+Badgerys Creek,1.381762,0.9558,1.308553,Lindsay,0.344
+Ballina,0.701022,1.1871,0.824509,Richmond,0.84
+Balmain,0.510781,0.5933,0.300266,Sydney,0.651
+Bankstown,0.508385,1.0511,0.529426,Watson,0.854
+Barwon,2.44699,0.9529,2.310197,Parkes,1.0
+Bathurst,1.308974,1.465,1.900033,Calare,1.0
+Bega,0.971319,1.1482,1.105036,Eden-Monaro,0.609
+Blacktown,1.170733,0.8153,0.945653,Chifley,0.518
+Blue Mountains,1.095221,0.7773,0.843474,Macquarie,1.0
+Cabramatta,0.603488,1.0677,0.638399,Fowler,1.0
+Camden,1.20594,1.0214,1.220363,Hume,0.766
+Campbelltown,1.362177,0.8823,1.190825,Macarthur,0.961
+Canterbury,0.854319,0.8313,0.703652,Barton,0.563
+Castle Hill,0.739195,0.7607,0.557121,Mitchell,0.741
+Cessnock,2.633338,0.8737,2.279674,Hunter,0.923
+Charlestown,1.124556,0.8673,0.966343,Shortland,0.711
+Clarence,1.032021,1.5383,1.572943,Page,1.0
+Coffs Harbour,0.934207,1.4376,1.3306,Cowper,0.646
+Coogee,0.573367,0.7037,0.399784,Wentworth,0.612
+Cootamundra,1.78563,1.0885,1.925708,Riverina,0.851
+Cronulla,0.698886,0.9249,0.640449,Cook,1.0
+Davidson,0.27766,1.1049,0.303957,Bradfield,0.833
+Drummoyne,0.392231,1.0042,0.390252,Reid,1.0
+Dubbo,1.840689,1.1501,2.097441,Parkes,0.615
+East Hills,0.657889,1.0047,0.6549,Banks,0.74
+Epping,0.464871,0.8794,0.405042,Parramatta,0.58
+Fairfield,0.834206,0.8682,0.717599,McMahon,0.447
+Gosford,1.212496,0.8644,1.038447,Robertson,1.0
+Goulburn,1.484301,1.0547,1.551011,Eden-Monaro,0.393
+Granville,0.649211,0.8951,0.575753,Blaxland,0.884
+Hawkesbury,1.625071,0.806,1.29778,Macquarie,0.738
+Heathcote,0.91907,0.8587,0.781949,Hughes,0.583
+Heffron,0.770161,0.5812,0.4435,Sydney,0.455
+Holsworthy,0.929822,1.0009,0.922119,Hughes,0.589
+Hornsby,0.714911,0.8337,0.590546,Berowra,1.0
+Keira,1.239402,0.6978,0.856849,Cunningham,0.974
+Kellyville,0.695981,0.7511,0.517922,Mitchell,0.905
+Kiama,0.94162,1.1928,1.112773,Gilmore,0.68
+Kogarah,0.809734,0.721,0.578412,Barton,0.87
+Lake Macquarie,2.211393,0.8408,1.84215,Hunter,0.824
+Lane Cove,0.388547,0.9374,0.360876,Bennelong,1.0
+Leppington,0.907609,1.0131,0.911012,Werriwa,0.594
+Lismore,0.910368,1.4086,1.270551,Page,0.67
+Liverpool,0.700373,1.0841,0.752293,Werriwa,0.752
+Londonderry,1.050829,1.0583,1.101829,Lindsay,0.697
+Macquarie Fields,0.898614,0.9696,0.863234,Hughes,0.431
+Maitland,1.182281,1.3019,1.524996,Paterson,0.999
+Manly,0.326926,1.1155,0.361325,Warringah,0.809
+Maroubra,0.942805,0.5722,0.534543,Kingsford Smith,1.0
+Miranda,0.738424,0.9318,0.681758,Cook,0.688
+Monaro,1.052291,1.0683,1.11384,Eden-Monaro,0.999
+Mount Druitt,1.164188,0.9016,1.039991,Chifley,0.933
+Murray,1.188438,1.498,1.763877,Farrer,1.0
+Myall Lakes,1.266941,1.2613,1.583275,Lyne,1.0
+Newcastle,0.788314,0.9303,0.726619,Newcastle,0.935
+Newtown,0.479179,0.5967,0.283286,Sydney,0.561
+North Shore,0.268638,1.1063,0.294468,Warringah,0.959
+Northern Tablelands,1.433661,1.1795,1.675386,New England,0.867
+Oatley,0.567643,0.9844,0.553624,Banks,1.0
+Orange,1.436126,1.3131,1.868432,Calare,0.703
+Oxley,1.331614,1.3594,1.793562,Cowper,0.812
+Parramatta,0.460156,0.9417,0.429318,Parramatta,0.728
+Penrith,1.190093,1.06,1.249917,Lindsay,0.826
+Pittwater,0.379105,1.1387,0.427697,Mackellar,1.0
+Port Macquarie,1.065241,1.3345,1.408512,Cowper,0.633
+Port Stephens,1.385318,1.2949,1.77735,Paterson,0.818
+Prospect,1.086092,0.772,0.830775,McMahon,0.685
+Riverstone,0.700507,0.9045,0.62778,Greenway,0.919
+Rockdale,1.021353,0.7057,0.714109,Barton,0.616
+Ryde,0.382176,0.9364,0.354554,Bennelong,0.933
+Shellharbour,1.263,1.0236,1.280947,Whitlam,1.0
+South Coast,0.902547,1.2725,1.137878,Gilmore,1.0
+Strathfield,0.506819,0.9304,0.467184,Reid,0.618
+Summer Hill,0.540851,0.6198,0.332135,Grayndler,0.995
+Swansea,1.708631,0.8522,1.442732,Shortland,1.0
+Sydney,0.481125,0.6907,0.329253,Wentworth,0.534
+Tamworth,1.83123,1.1742,2.130499,New England,0.849
+Terrigal,1.076785,0.8764,0.934994,Robertson,0.884
+The Entrance,1.317928,0.9615,1.255483,Dobell,0.94
+Tweed,1.077261,1.1201,1.195535,Richmond,1.0
+Upper Hunter,2.424097,1.1116,2.669773,New England,0.347
+Vaucluse,0.382916,0.787,0.298583,Wentworth,1.0
+Wagga Wagga,1.494267,1.0631,1.57399,Riverina,1.0
+Wahroonga,0.410479,0.9784,0.397932,Bradfield,0.547
+Wakehurst,0.447888,1.1337,0.503084,Mackellar,0.826
+Wallsend,1.128413,0.9262,1.035538,Newcastle,0.839
+Willoughby,0.25195,1.0863,0.271165,Bradfield,0.681
+Winston Hills,0.767162,0.8592,0.653063,Greenway,0.492
+Wollondilly,1.52273,1.05,1.584068,Hume,0.621
+Wollongong,1.326645,0.719,0.945128,Cunningham,0.91
+Wyong,1.629455,0.9677,1.562316,Dobell,1.0

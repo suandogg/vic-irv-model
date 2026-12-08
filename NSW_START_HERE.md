@@ -28,6 +28,11 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
   - ON_strength = district share / NSW share (6.02%). District federal ON shares run from 1.5% (Willoughby) to 15.9% (Cessnock). Correlation with the old 2023 LC proxy is 0.75.
   - Output: `data/nsw/nsw_on_strength_fed2025.csv`; 8 votes unmatched. Raw inputs are in `nsw_2027_ground_work/data/raw/federal2025/`.
   - ON alpha is 0.8 (Victorian PARAMS). The LC proxy is kept as `ON_strength_lc2023` for comparison only.
+- **ON geography, Senate adjustment (decision NSW-D14, 8 Dec 2026; amends NSW-D8):** `tools/nsw_build_on_strength_senate.py` multiplies the House index by each district's division Senate/House ON ratio, a vote-weighted mean using the same SA1 → district weights.
+  - Why: the House ON vote reflects each division's House candidate field. Short fields inflate it (Kingsford Smith, Sydney, Grayndler: factor 0.57–0.62); strong independents or Nationals contests suppress it (Page, Farrer, Calare, Cowper: 1.38–1.54). The Senate ballot is the same everywhere.
+  - Evidence: Victoria 2026 under actual primaries. ON seat RMSE fell 4.50 → 2.82 with no fitted parameters, and central seats rose 71 → 76/88 (`reports/residual_study_2026-12-08`).
+  - `ON_strength` in `NSW_PRIMARY_INPUTS.csv` is now the Senate-adjusted index. `ON_strength_house2025` keeps the unadjusted House index for comparison. Raw division totals: `nsw_2027_ground_work/data/raw/federal2025/aec2025_nsw_division_on_house_senate.csv`.
+  - Effect at the 8 Dec poll aggregate: ALP 49 → 48, ON 9 → 12, IND 3 → 1, LNP 29. Dubbo, Murray, Orange and Oxley go to ON; Hawkesbury and Winston Hills go to LNP. No change at the 2023 default targets.
 - Seat-mean calibration (Victorian R-06 denominator issue) is kept; the app also shows formal-weighted figures.
 - Seat types come from the proposed density/region rule in the sheet's SEAT HELPER.
 
@@ -74,6 +79,8 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - Effect at the poll aggregate: ALP 50, LNP 29, ON 9, GRN 3, IND 2 (proportional gave ALP 52, ON 8). Independents barely move. Their collapse comes from the equal IND/OTH split (IND 4.3% vs 8.8% in 2023): holding IND at 6–7.4% gives 7 IND seats, and at 8.6% gives 11.
 
 ## Decisions 8 Dec 2026
+- **NSW-D14:** ON seat geography uses the Senate-adjusted 2025 federal index (see Provisional input choices). Callum's rule: adopt model changes supported by at least two of Vic 2026, SA 2026 and federal 2025. The Senate adjustment is supported by two, needs no fitting, and has no tuned parameter.
+  - Seat ON RMSE, House → Senate-based prior: Vic 2026 state 4.50 → 2.82; federal 2022→25 (unchanged bounds) 1.92 → 1.74 and (all divisions) 1.99 → 1.85. SA 2026 state goes the other way, 2.73 → 3.08; its 2025 House fields were uniform, with factors of only 0.79–1.09 (`reports/residual_study_2026-12-08/senate_validation.csv`).
 - Poll IND/OTH remainder is split by the poll-weighted IND share from polls reporting both (about 53/47 at 8 Dec, giving IND 4.5%). Derived residuals (100 minus reported parties) are approved.
 - The 2023 ballot flows are blended with priors because ON is inserted far above its 2023 level. `OnFinalPairPrior` blends the Victorian ON_SPECIAL_SCENARIO_PRIORS (`data/nsw/NSW_ON_FINAL_PAIR_PRIORS.csv`) into the non-exhausted split for ALP+ON and LNP+ON final contests, with weight 0.5 (provisional, `ON_FINAL_PAIR_PRIOR_WEIGHT`).
   - Exhaustion stays from the NSW ballots. The prior is keyed by parcel origin; Victoria keys by the excluded holder.
