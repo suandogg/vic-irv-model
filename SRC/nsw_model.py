@@ -62,13 +62,16 @@ DEFAULT_SOPHOMORE_PP = 1.0
 BYELECTION_SEATS = ("Kiama", "Pittwater")
 DEFAULT_BYELECTION_WEIGHT = 0.5  # provisional judgement: share of the by-election movement kept
 
-# Trial settings (8 Dec 2026), OFF by default: not adopted. Both pass Callum's two-of-three-elections rule.
-# - GRN persistence: Greens seat deviations shrank to ~0.86-0.91 of the prior lean (Vic 0.91, SA 0.86, Fed 0.86).
+# Geography settings. Both pass Callum's two-of-three-elections rule.
+# - GRN persistence 0.88: default since 9 Dec 2026 (NSW-D16). Greens seat deviations shrank to 0.84-0.91 of the prior
+#   lean (Vic 0.91, SA 0.86, federal 0.84). NSW PVI is from 2023 alone, matching what was measured.
+# - ON education term: a trial, OFF by default.
 # - ON education term: log ON index = 0.6*log(ON_strength) - 0.01*bachelor+%. ON_strength is Senate-adjusted (NSW-D14),
 #   and on a Senate-based prior this is the setting that helped across Vic 2026 and SA 2026 (federal flat). Stacking the
 #   earlier House-prior setting (0.4, -0.02) on the Senate prior double-counts. NSW bachelor+ is estimated from the
 #   NSWPL tertiary column (tools/nsw_build_bachelor_estimate.py).
-TRIAL_GRN_PERSISTENCE = 0.88
+DEFAULT_GRN_PERSISTENCE = 0.88  # NSW-D16 (9 Dec 2026): approved default; was a trial (NSW-D15)
+TRIAL_GRN_PERSISTENCE = DEFAULT_GRN_PERSISTENCE  # kept for imports
 TRIAL_ON_EDU_PRIOR_EXPONENT = 0.6
 TRIAL_ON_EDU_SLOPE_PER_PP = -0.01
 
@@ -167,7 +170,7 @@ def project_primaries(inputs: pd.DataFrame, targets: dict[str, float],
                       retirement_pp: float = DEFAULT_RETIREMENT_PP,
                       sophomore_pp: float = DEFAULT_SOPHOMORE_PP, return_diagnostics: bool = False,
                       on_donor_strength: float = DEFAULT_ON_DONOR_STRENGTH,
-                      grn_persistence: float = 1.0):
+                      grn_persistence: float = DEFAULT_GRN_PERSISTENCE):
     seats = build_corrected_primary_table(
         primary_inputs=inputs, targets=targets, on_alpha=on_alpha,
         pvi_strengths=None if grn_persistence == 1.0 else {"GRN": float(grn_persistence)})
@@ -199,7 +202,7 @@ def run_scenario(targets: dict[str, float], on_alpha: float = DEFAULT_ON_ALPHA,
                  sophomore_pp: float = DEFAULT_SOPHOMORE_PP, return_diagnostics: bool = False,
                  byelection_weight: float = DEFAULT_BYELECTION_WEIGHT,
                  on_donor_strength: float = DEFAULT_ON_DONOR_STRENGTH,
-                 grn_persistence: float = 1.0, on_edu_trial: bool = False):
+                 grn_persistence: float = DEFAULT_GRN_PERSISTENCE, on_edu_trial: bool = False):
     inputs = apply_byelection_blend(load_inputs(), byelection_weight)
     if on_edu_trial:
         inputs = apply_on_edu_trial(inputs, on_alpha)

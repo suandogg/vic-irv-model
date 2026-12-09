@@ -127,7 +127,8 @@ class NswOnDonorTests(unittest.TestCase):
 
     def test_zero_strength_is_proportional(self):
         t = default_targets()
-        a = project_primaries(load_inputs(), t, on_donor_strength=0)
+        # Compare like with like: the raw builder applies no Greens persistence.
+        a = project_primaries(load_inputs(), t, on_donor_strength=0, grn_persistence=1.0)
         from SRC.legacy_primary_model import build_corrected_primary_table
         from SRC.nsw_model import DEFAULT_ON_ALPHA
         b = build_corrected_primary_table(load_inputs(), t, on_alpha=DEFAULT_ON_ALPHA)

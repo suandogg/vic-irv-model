@@ -14,7 +14,8 @@ from SRC.constants import PARTIES
 from SRC.forecast_engine import binomial_interval, draw_targets, perturb_local_primaries
 from SRC.nsw_sheet_sync import nsw_path
 from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_ON_DONOR_STRENGTH, DEFAULT_RETIREMENT_PP,
-                           DEFAULT_SOPHOMORE_PP, apply_byelection_blend, apply_on_edu_trial, load_adjustments,
+                           DEFAULT_GRN_PERSISTENCE, DEFAULT_SOPHOMORE_PP, apply_byelection_blend, apply_on_edu_trial,
+                           load_adjustments,
                            load_inputs, project_primaries)
 from SRC.nsw_opv import EXH, BallotEvidence, run_count, run_count_split
 
@@ -32,7 +33,7 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
              use_adjustments=True, on_alpha=DEFAULT_ON_ALPHA, retirement_pp=DEFAULT_RETIREMENT_PP,
              sophomore_pp=DEFAULT_SOPHOMORE_PP, byelection_weight=DEFAULT_BYELECTION_WEIGHT,
              progress=None, on_donor_strength=DEFAULT_ON_DONOR_STRENGTH,
-             grn_persistence=1.0, on_edu_trial=False):
+             grn_persistence=DEFAULT_GRN_PERSISTENCE, on_edu_trial=False):
     settings = dict(settings or load_settings())
     n = int(n or settings["SIMULATIONS"]); seed = int(settings["SEED"] if seed is None else seed)
     rng = np.random.default_rng(seed)

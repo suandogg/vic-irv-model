@@ -74,10 +74,12 @@ with st.sidebar:
         shrink_k = st.number_input("District flow shrinkage k (ballots)", 0.0, 1e6, DEFAULT_SHRINKAGE_K, 500.0)
         prior_w = st.number_input("ON final-pair prior weight", 0.0, 1.0, PP["ON_FINAL_PAIR_PRIOR_WEIGHT"], 0.05,
                                   help="Blend of Victorian ALP+ON / LNP+ON priors into the 2023 NSW ballot split (exhaustion unchanged).")
-        st.caption("Trials (off by default; not adopted). Each is supported by at least two of Vic 2026, SA 2026 and federal 2025.")
-        grn_trial = st.checkbox(f"Trial: Greens persistence {TRIAL_GRN_PERSISTENCE}", False,
+        st.caption("Geography settings. Each passes the two-of-three-elections rule (Vic 2026, SA 2026, federal 2025); "
+                   "the education term is a trial, off by default.")
+        grn_trial = st.checkbox(f"Greens persistence {TRIAL_GRN_PERSISTENCE} (default on)", True,
                                 help="Shrinks Greens seat leans to this share of the 2023 lean before calibration. "
-                                     "Observed shrinkage: Vic 0.91, SA 0.86, federal 0.84.")
+                                     "Observed shrinkage: Vic 0.91, SA 0.86, federal 0.84. Approved default (NSW-D16, "
+                                     "9 Dec 2026); untick to use the full 2023 lean.")
         edu_trial = st.checkbox("Trial: ON education term", False,
                                 help="ON index = 0.6 x log(ON_strength) - 0.01 x bachelor-or-higher % (estimated from the "
                                      "NSWPL tertiary column). Setting validated on the Senate-adjusted ON geography (Vic 2026, SA 2026).")
@@ -99,7 +101,7 @@ with st.sidebar:
 
 @st.cache_data(show_spinner="Counting 93 districts…")
 def cached(targets_items, on_alpha, shrink_k, use_adj, ret_pp, soph_pp, by_w, on_donor, prior_w,
-           grn_p=1.0, edu_trial=False):
+           grn_p=TRIAL_GRN_PERSISTENCE, edu_trial=False):
     res, _, diag = run_scenario(dict(targets_items), on_alpha=on_alpha, evidence=evidence(shrink_k, prior_w),
                                 use_adjustments=use_adj, retirement_pp=ret_pp, sophomore_pp=soph_pp,
                                 return_diagnostics=True, byelection_weight=by_w, on_donor_strength=on_donor,
