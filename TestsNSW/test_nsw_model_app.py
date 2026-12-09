@@ -29,9 +29,28 @@ class NswModelTests(unittest.TestCase):
     def test_default_targets_reproduce_2023_winners(self):
         # 2023 replay: no 2027 seat adjustments or by-election blending.
         act = pd.read_csv(ROOT / "data/nsw/nsw2023_la_results_by_district.csv")
-        replay, _ = run_scenario(default_targets(), evidence=self.ev, use_adjustments=False, byelection_weight=0)
+        # The replay needs the 2023 geography itself: 2023-only leans (NSW-D17 keeps them for this).
+        import SRC.nsw_model as nsw_model
+        original = nsw_model.load_inputs
+        nsw_model.load_inputs = lambda: original("NSW_PRIMARY_INPUTS_2023_ONLY.csv")
+        try:
+            replay, _ = run_scenario(default_targets(), evidence=self.ev, use_adjustments=False, byelection_weight=0)
+        finally:
+            nsw_model.load_inputs = original
         m = replay.merge(act[["district", "winner_cat"]], on="district")
         self.assertGreaterEqual(int((m.winner == m.winner_cat).sum()), 92)
+
+    def test_leans_blend_2023_and_2019_notional_75_25(self):
+        new = load_inputs().set_index("district")
+        only23 = load_inputs("NSW_PRIMARY_INPUTS_2023_ONLY.csv").set_index("district")
+        n19 = pd.read_csv(ROOT / "data/nsw/nsw2019_notional_fp_2021_boundaries.psv", sep="|").set_index("district")
+        n19["LNP"] = n19.LIB + n19.NAT
+        for p in ["ALP", "LNP", "GRN"]:
+            lean19 = n19[p] / 100 - (n19[p] / 100).mean()
+            expected = 0.75 * only23[f"{p}_pvi"] + 0.25 * lean19.reindex(only23.index)
+            self.assertLess(float((new[f"{p}_pvi"] - expected).abs().max()), 2e-6)
+        for p in ["IND", "OTH"]:
+            self.assertTrue(new[f"{p}_pvi"].equals(only23[f"{p}_pvi"]))
 
     def test_summary_seats_total_93(self):
         self.assertEqual(sum(statewide_summary(self.res)["seats"].values()), 93)
@@ -93,7 +112,7 @@ class NswByElectionTests(unittest.TestCase):
         common = ["LNP", "IND", "OTH"]
         scale = sum(r23[f"{p}_2023"] for p in common)
         ind_by = float(by[(by.district == "Pittwater") & (by.category == "IND")].share.iloc[0])
-        self.assertAlmostEqual(row["IND_pvi"] + inp["IND_2023"].mean(), ind_by * scale, places=9)
+        self.assertAlmostEqual(row["IND_pvi"] + inp["IND_2023"].mean(), ind_by * scale, places=6)  # PVIs are stored to 6 dp; the blend now adds to the stored PVI
         # ALP and GRN did not stand at the by-election: unchanged
         self.assertEqual(row["ALP_pvi"], r23["ALP_pvi"])
         self.assertEqual(row["GRN_pvi"], r23["GRN_pvi"])

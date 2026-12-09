@@ -63,14 +63,15 @@ BYELECTION_SEATS = ("Kiama", "Pittwater")
 DEFAULT_BYELECTION_WEIGHT = 0.5  # provisional judgement: share of the by-election movement kept
 
 # Geography settings. Both pass Callum's two-of-three-elections rule.
-# - GRN persistence 0.88: default since 9 Dec 2026 (NSW-D16). Greens seat deviations shrank to 0.84-0.91 of the prior
-#   lean (Vic 0.91, SA 0.86, federal 0.84). NSW PVI is from 2023 alone, matching what was measured.
+# - GRN persistence 0.90 (NSW-D17, 9 Dec 2026; was 0.88 under NSW-D16). NSW leans are now 75/25 of 2023 and the 2019
+#   notional (D-005), so persistence is measured on the same blended prior: Vic 2026 0.90, federal 2025 0.89-0.90,
+#   SA 2026 ~1.00 (2018 name-matched, approximate).
 # - ON education term: a trial, OFF by default.
 # - ON education term: log ON index = 0.6*log(ON_strength) - 0.01*bachelor+%. ON_strength is Senate-adjusted (NSW-D14),
 #   and on a Senate-based prior this is the setting that helped across Vic 2026 and SA 2026 (federal flat). Stacking the
 #   earlier House-prior setting (0.4, -0.02) on the Senate prior double-counts. NSW bachelor+ is estimated from the
 #   NSWPL tertiary column (tools/nsw_build_bachelor_estimate.py).
-DEFAULT_GRN_PERSISTENCE = 0.88  # NSW-D16 (9 Dec 2026): approved default; was a trial (NSW-D15)
+DEFAULT_GRN_PERSISTENCE = 0.90  # NSW-D17 (9 Dec 2026): re-measured on the 75/25 prior; NSW-D16 set 0.88
 TRIAL_GRN_PERSISTENCE = DEFAULT_GRN_PERSISTENCE  # kept for imports
 TRIAL_ON_EDU_PRIOR_EXPONENT = 0.6
 TRIAL_ON_EDU_SLOPE_PER_PP = -0.01
@@ -129,14 +130,15 @@ def apply_byelection_blend(inputs: pd.DataFrame, weight: float = DEFAULT_BYELECT
     are first rescaled to those parties' combined 2023 share, so votes of
     parties absent from the by-election (e.g. ALP and GRN in Pittwater) are not
     reallocated.  ON is not blended (its seat geography comes from the LC).
-    PVIs are recomputed against the unchanged 2023 93-seat means.
+    The by-election movement is added to the seat's existing PVI (identical to
+    recomputing against the 2023 93-seat means when the PVI is 2023-only, and it
+    keeps the 75/25 blend of NSW-D17 for the other component).
     """
     weight = max(0.0, min(1.0, float(weight)))
     out = inputs.copy()
     if weight == 0:
         return out
     by = byelections if byelections is not None else load_byelections()
-    means = {p: float(inputs[f"{p}_2023"].mean()) for p in PVI_PARTIES}
     for seat in BYELECTION_SEATS:
         idx = out.index[out["district"] == seat]
         if len(idx) == 0:
@@ -147,13 +149,13 @@ def apply_byelection_blend(inputs: pd.DataFrame, weight: float = DEFAULT_BYELECT
         common = [p for p in PVI_PARTIES if s23[p] > 0 and sby.get(p, 0) > 0]
         scale = sum(s23[p] for p in common) / sum(sby[p] for p in common)
         for p in common:
-            blended = s23[p] + weight * (sby[p] * scale - s23[p])
-            out.at[i, f"{p}_pvi"] = blended - means[p]
+            out.at[i, f"{p}_pvi"] = float(inputs.at[i, f"{p}_pvi"]) + weight * (sby[p] * scale - s23[p])
     return out
 
 
-def load_inputs() -> pd.DataFrame:
-    return pd.read_csv(nsw_path("NSW_PRIMARY_INPUTS.csv"))
+def load_inputs(filename: str = "NSW_PRIMARY_INPUTS.csv") -> pd.DataFrame:
+    """75/25 leans by default (NSW-D17); the 2023 replay uses NSW_PRIMARY_INPUTS_2023_ONLY.csv."""
+    return pd.read_csv(nsw_path(filename))
 
 
 def default_targets() -> dict[str, float]:
