@@ -81,7 +81,8 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
              use_adjustments=True, on_alpha=DEFAULT_ON_ALPHA, retirement_pp=DEFAULT_RETIREMENT_PP,
              sophomore_pp=DEFAULT_SOPHOMORE_PP, byelection_weight=DEFAULT_BYELECTION_WEIGHT,
              progress=None, on_donor_strength=DEFAULT_ON_DONOR_STRENGTH,
-             grn_persistence=DEFAULT_GRN_PERSISTENCE, on_edu_trial=False):
+             grn_persistence=DEFAULT_GRN_PERSISTENCE, on_edu_trial=False, alp_on=False):
+    """alp_on=True also records each seat's forced ALP-v-ON 2CP (website releases)."""
     settings = dict(settings or load_settings())
     n = int(n or settings["SIMULATIONS"]); seed = int(settings["SEED"] if seed is None else seed)
     rng = np.random.default_rng(seed)
@@ -114,7 +115,7 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
         shocks = {"sd": settings["NSW_PREF_LOG_SD"],
                   "z": {o: dict(zip(PARTIES + [EXH], rng.normal(size=len(PARTIES) + 1))) for o in PARTIES}}
         counts = dict.fromkeys(PARTIES, 0)
-        w_alp, w_exh, w_tot = 0.0, 0.0, 0.0
+        w_alp, w_exh, w_tot, w_aon = 0.0, 0.0, 0.0, 0.0
         for s in seats.itertuples(index=False):
             f = formal[s.district]
             votes = {p: getattr(s, p) * f for p in PARTIES}
@@ -125,13 +126,21 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
             alp = tpp["winner_pct"] if tpp["winner"] == "ALP" else tpp["runner_up_pct"]
             counts[r["winner"]] += 1
             w_alp += alp * f; w_exh += r["exhaust_rate"] * f; w_tot += f
-            seat_rows.append((d, s.district, r["winner"], r["margin"], alp))
+            row = (d, s.district, r["winner"], r["margin"], alp)
+            if alp_on:
+                aon = run_count(s.district, votes, ev, keep=("ALP", "ON"), shocks=shocks)
+                aon = aon["winner_pct"] if aon["winner"] == "ALP" else aon["runner_up_pct"]
+                w_aon += aon * f
+                row += (aon,)
+            seat_rows.append(row)
         draw_rows.append({"draw": d, **counts, "ALP_2PP": w_alp / w_tot, "exhaust_rate": w_exh / w_tot,
+                          **({"ALP_ON_2CP": w_aon / w_tot} if alp_on else {}),
                           **{f"target_{p}": t[p] for p in PARTIES}})
         if progress:
             progress((d + 1) / n)
     draws = pd.DataFrame(draw_rows)
-    seats = pd.DataFrame(seat_rows, columns=["draw", "district", "winner", "margin", "ALP_2PP"])
+    seats = pd.DataFrame(seat_rows, columns=["draw", "district", "winner", "margin", "ALP_2PP"]
+                         + (["ALP_ON_2CP"] if alp_on else []))
     return draws, seats
 
 
