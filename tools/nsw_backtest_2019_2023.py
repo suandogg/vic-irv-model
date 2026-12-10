@@ -17,9 +17,10 @@ Two variants:
                  categories with no 2023 nominee are zeroed (nominations are known
                  before polling day); ON gets a flat index where ON nominated.
 
-Preferences: pooled 2023 ballots excluding the district counted (leave-one-out).
-These are still 2023 ballots, so the count layer is not fully out-of-sample; no
-2019 ballot file is available. Candidate splits use the 2023 rule (LNP/IND with
+Preferences: pooled 2023 ballots excluding the district counted (leave-one-out),
+and, as a fully out-of-sample check, pooled 2019 ballots (data/nsw/
+nsw2019_ballot_origin_sequences.csv, built 10 Dec 2026 from the NSWEC SG1901 ballot
+files; first preferences match the official count in all 93 districts). Candidate splits use the 2023 rule (LNP/IND with
 2+ candidates; OTH when its top candidate polled >= 10%).
 
 Seat adjustments (2019 -> 2023): see RETIRING / SOPHOMORE below (checked 10 Dec 2026).
@@ -163,14 +164,21 @@ def adjustments(variant, use_ret=True, use_soph=True):
 _EV = {}
 
 
-def evidence(district):
+def evidence(district, flows="2023_loo"):
+    """2023_loo: pooled 2023 ballots without the district (count layer partly in-sample).
+    2019: pooled 2019 ballots (NSWEC SG1901 ballot files; fully out-of-sample, but on the
+    2015 boundaries and with ON standing in only a few seats)."""
+    if flows == "2019":
+        if "2019" not in _EV:
+            _EV["2019"] = BallotEvidence(path=D / "nsw2019_ballot_origin_sequences.csv", shrinkage_k=1e18)
+        return _EV["2019"]
     if district not in _EV:
         _EV[district] = BallotEvidence(shrinkage_k=1e18, exclude_districts=[district])
     return _EV[district]
 
 
 def run(variant="conditional", grn_persistence=0.90, ret_pp=2.0, soph_pp=2.0, by_weight=0.75,
-        use_adjustments=True, count=True, label=None, base=None):
+        use_adjustments=True, count=True, label=None, base=None, flows="2023_loo"):
     act, n19, meta, cand = base or load_base()
     targets = {p: float(act[f"{p}_primary"].mean()) * 100 for p in PARTIES}
     inp = build_inputs(act, n19, meta, cand, variant, by_weight)
@@ -190,7 +198,7 @@ def run(variant="conditional", grn_persistence=0.90, ret_pp=2.0, soph_pp=2.0, by
         if count:
             formal = float(a["formal_votes"])
             votes = {p: float(seats.at[d, p]) * formal for p in PARTIES}
-            m = run_district(d, votes, evidence(d), sp.get(d))
+            m = run_district(d, votes, evidence(d, flows), sp.get(d))
             pair = {a["winner_cat"], a["runner_up_cat"]}
             r.update(winner=m["winner"], actual=a["winner_cat"], winner_ok=m["winner"] == a["winner_cat"],
                      pair_ok={m["winner"], m["runner_up"]} == pair,
@@ -200,7 +208,7 @@ def run(variant="conditional", grn_persistence=0.90, ret_pp=2.0, soph_pp=2.0, by
                      exh_err=m["exhaust_rate"] - a["final_exhaust_rate"])
         rows.append(r)
     res = pd.DataFrame(rows)
-    s = dict(label=label or variant, variant=variant, grn_persistence=grn_persistence, ret_pp=ret_pp,
+    s = dict(label=label or variant, variant=variant, flows=flows, grn_persistence=grn_persistence, ret_pp=ret_pp,
              soph_pp=soph_pp, by_weight=by_weight, adjustments=use_adjustments)
     for p in ("ALP", "LNP", "GRN"):
         s[f"{p}_mae_pp"] = round(100 * res[f"{p}_err"].abs().mean(), 2)
@@ -225,6 +233,9 @@ def main():
     main_s, main_res = run("conditional", base=base, label="conditional (production defaults)")
     main_res.to_csv(OUT / "seats_conditional.csv", index=False)
     summary.append(main_s)
+    s, r = run("conditional", base=base, flows="2019", label="conditional, 2019 ballot flows")
+    r.to_csv(OUT / "seats_conditional_2019flows.csv", index=False)
+    summary.append(s)
     s, r = run("unconditional", base=base, label="unconditional (production defaults)")
     r.to_csv(OUT / "seats_unconditional.csv", index=False)
     summary.append(s)

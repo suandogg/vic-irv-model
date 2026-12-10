@@ -144,6 +144,15 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - The 2027 list (12 retirements as at 19 Nov; first-term MPs from 2023 and the 2024–25 by-elections) was checked against news on 10 Dec: no further retirements found.
 - All POLL DATABASE rows were set to Include (Callum approved them, 10 Dec).
 
+## 2019 ballots (added 10 Dec 2026)
+- `data/nsw/nsw2019_ballot_origin_sequences.csv` holds 2019 ballots from the NSWEC SG1901 ballot files, on the 2015 boundaries.
+  - It is built the same way as the 2023 file.
+  - First preferences match the official count in all 93 districts (4,551,886 formal).
+- **Backtest with pooled 2019 flows (fully out-of-sample):** 85/93 winners and 2CP MAE 4.24 pp, against 4.18 with 2023 leave-one-out flows.
+- **Counting the actual 2023 primaries with 2019 flows:** 92/93 winners and 2CP MAE 1.06 pp, the same as 1.09 with 2023 leave-one-out flows.
+  - Exhaustion is 2.0 pp too high on average: exhaustion fell between 2019 and 2023.
+- Preference flows carry across elections; exhaustion drifts by about 2 pp.
+
 ## Not done yet
 Candidate fields, 2027 nominations, upper house.
 
