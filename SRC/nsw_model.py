@@ -53,14 +53,16 @@ def make_evidence(shrinkage_k: float = DEFAULT_SHRINKAGE_K,
     prior = OnFinalPairPrior(nsw_path("NSW_ON_FINAL_PAIR_PRIORS.csv"),
                              dict(zip(seats["district"], seats["seat_type"])), on_prior_weight)
     return BallotEvidence(shrinkage_k=shrinkage_k, prior=prior)
-# Victorian PARAMS defaults (RETIRING_INCUMBENT_PENALTY_PP, SOPHOMORE_SURGE_BONUS_PP); provisional for NSW.
-DEFAULT_RETIREMENT_PP = 1.0
-DEFAULT_SOPHOMORE_PP = 1.0
+# NSW-D21 (10 Dec 2026): raised from the Victorian 1.0/1.0. The 2019->2023 out-of-sample backtest
+# (tools/nsw_backtest_2019_2023.py) found the retiring party ~2.9 pp below and first-term MPs ~4.0 pp
+# above the unadjusted projection; 2.0 is a deliberately partial move (one election, noisy).
+DEFAULT_RETIREMENT_PP = 2.0
+DEFAULT_SOPHOMORE_PP = 2.0
 
 # By-election seat changes (decision NSW-D5): blend the by-election result into
 # the 2023 seat baseline with a discount for by-election effects.
 BYELECTION_SEATS = ("Kiama", "Pittwater")
-DEFAULT_BYELECTION_WEIGHT = 0.5  # provisional judgement: share of the by-election movement kept
+DEFAULT_BYELECTION_WEIGHT = 0.75  # NSW-D21 (10 Dec 2026): five 2019-23 by-elections favoured 1.0; 0.75 allows for personal votes
 
 # Geography settings. Both pass Callum's two-of-three-elections rule.
 # - GRN persistence 0.90 (NSW-D17, 9 Dec 2026; was 0.88 under NSW-D16). NSW leans are now 75/25 of 2023 and the 2019

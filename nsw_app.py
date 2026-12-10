@@ -63,7 +63,7 @@ with st.sidebar:
     use_adj = st.checkbox("Apply retirements and first re-elections", True)
     ret_pp = st.number_input("Retirement penalty (pp)", 0.0, 10.0, DEFAULT_RETIREMENT_PP, 0.25, disabled=not use_adj)
     soph_pp = st.number_input("First re-election bonus (pp)", 0.0, 10.0, DEFAULT_SOPHOMORE_PP, 0.25, disabled=not use_adj)
-    st.caption("Defaults copied from the Victorian model; provisional for NSW.")
+    st.caption("Defaults 2.0 / 2.0 from the NSW 2019→2023 backtest (NSW-D21).")
     by_w = st.slider("By-election weight (Kiama, Pittwater)", 0.0, 1.0, DEFAULT_BYELECTION_WEIGHT, 0.05,
                      help="Share of the by-election movement kept in the seat baseline; 1 = by-election result "
                           "as the baseline, 0 = 2023 only. Provisional judgement.")

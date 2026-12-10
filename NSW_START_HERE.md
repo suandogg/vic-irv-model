@@ -131,6 +131,19 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - Port Stephens LIB/NAT split adopted at Liberal 0.6 / Nationals 0.4 and enabled (sheet and repo). Reasons are in the CSV notes. The outcome doesn't depend on it at the 10 Dec aggregate (ALP v ON final for any split from 70/30 to 40/60).
 - The sheet is shared (view) with the `vic-irv-sync` service account. The Streamlit secret is added by Callum.
 
+## NSW-D21 (10 Dec 2026): settings from the 2019→2023 backtest
+- Approved by Callum. Retirement penalty 2.0 pp, first re-election bonus 2.0 pp, by-election weight 0.75 (were 1.0 / 1.0 / 0.5). Set in `SRC/nsw_model.py` defaults; the app sliders follow them.
+- Evidence: `tools/nsw_backtest_2019_2023.py` (forecast 2023 from Green's 2019 notionals with the actual 2023 statewide vote):
+  - The retiring party ran about 3 pp below the projection.
+  - First-term MPs ran about 4 pp above it.
+  - The five 2019–23 by-elections fit best at weight 1.0.
+- 2.0 is a deliberately partial move. Kiama and Pittwater rest on personal votes, so the by-election weight stops at 0.75.
+- Conditional backtest: winners 83 → 85/93; 2CP MAE 4.37 → 4.18 pp.
+- 10 Dec aggregate: ALP 49, LNP 24, ON 10, IND 7, GRN 3 (was ALP 50, LNP 23, ON 11, IND 6). 2023 targets: ALP 48, LNP 33, IND 9, GRN 3.
+- The backtest's retirement and first-term lists were checked against Wikipedia's 2019–23 members list, the 2023 election page and the 2023 candidate list. Kiama (Ward left the Liberals) is now counted as an LNP retirement; the exclusions are documented in the script.
+- The 2027 list (12 retirements as at 19 Nov; first-term MPs from 2023 and the 2024–25 by-elections) was checked against news on 10 Dec: no further retirements found.
+- All POLL DATABASE rows were set to Include (Callum approved them, 10 Dec).
+
 ## Not done yet
 Candidate fields, 2027 nominations, upper house.
 

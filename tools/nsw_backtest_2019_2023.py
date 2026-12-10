@@ -22,8 +22,7 @@ These are still 2023 ballots, so the count layer is not fully out-of-sample; no
 2019 ballot file is available. Candidate splits use the 2023 rule (LNP/IND with
 2+ candidates; OTH when its top candidate polled >= 10%).
 
-Seat adjustments (2019 -> 2023), compiled 10 Dec 2026 from Wikipedia's 2023
-election page and nsw_members_first_elected.csv; see RETIRING / SOPHOMORE below.
+Seat adjustments (2019 -> 2023): see RETIRING / SOPHOMORE below (checked 10 Dec 2026).
 
 Run: python tools/nsw_backtest_2019_2023.py  -> reports/nsw_backtest_2019_2023/
 """
@@ -47,14 +46,27 @@ from SRC.nsw_opv import BallotEvidence, run_district  # noqa: E402
 D = ROOT / "data" / "nsw"
 OUT = ROOT / "reports" / "nsw_backtest_2019_2023"
 
-# Open seats at 2023 (incumbent did not recontest), 2021-boundary names.
+# Seats where the 2019 party's incumbent did not recontest for that party at 2023 (2021-boundary
+# names). Checked 10 Dec 2026 against Wikipedia (2023 election "retiring MPs"; Members of the NSW
+# Legislative Assembly 2019-2023) and the 2023 candidate list:
+#   - Holsworthy: Gibbons lost Liberal preselection to Ayyad (Nov 2022).
+#   - Castle Hill: Ray Williams moved to the new seat of Kellyville (Elliott's Baulkham Hills was abolished).
+#   - Drummoyne (Sidoti) and Kiama (Ward) left the Liberals during the term; Sidoti retired, Ward ran
+#     as an IND, so the LNP contested both without its incumbent.
+# Not counted: Bankstown (Mihailuk left Labor, but Labor MP Jihad Dib moved in from abolished Lakemba),
+# Kellyville (Williams moved in), Leppington (new seat, no incumbent), renamed seats whose MP
+# recontested (Winston Hills, Badgerys Creek, Wahroonga).
 RETIRING = {
     "Fairfield": "ALP", "Liverpool": "ALP", "Cabramatta": "ALP",
     "South Coast": "LNP", "Vaucluse": "LNP", "Riverstone": "LNP", "Ryde": "LNP", "Parramatta": "LNP",
     "Davidson": "LNP", "Pittwater": "LNP", "Wakehurst": "LNP", "Myall Lakes": "LNP", "Clarence": "LNP",
-    "Oxley": "LNP", "Drummoyne": "LNP", "Holsworthy": "LNP", "Castle Hill": "LNP", "Balmain": "GRN",
+    "Oxley": "LNP", "Drummoyne": "LNP", "Holsworthy": "LNP", "Castle Hill": "LNP", "Kiama": "LNP",
+    "Balmain": "GRN",
 }
-# First re-election at 2023: first elected in 2019 or at a 2019-23 by-election, same seat.
+# First re-election at 2023: first elected in 2019 or at a 2019-23 by-election, same seat, and
+# recontested in 2023 (all 16 did). Matches Wikipedia's 2019-23 members list (13 new members in 2019,
+# of whom Dalton and Butler were SFF and are in SOPHOMORE_IND; five by-elections). Perrottet (Epping,
+# moved seats in 2019) is not counted.
 SOPHOMORE = {
     "Albury": "LNP", "Goulburn": "LNP", "Coffs Harbour": "LNP", "Hawkesbury": "LNP", "Dubbo": "LNP",
     "Wollondilly": "LNP", "Camden": "LNP", "East Hills": "LNP", "Willoughby": "LNP", "Upper Hunter": "LNP",
@@ -157,7 +169,7 @@ def evidence(district):
     return _EV[district]
 
 
-def run(variant="conditional", grn_persistence=0.90, ret_pp=1.0, soph_pp=1.0, by_weight=0.5,
+def run(variant="conditional", grn_persistence=0.90, ret_pp=2.0, soph_pp=2.0, by_weight=0.75,
         use_adjustments=True, count=True, label=None, base=None):
     act, n19, meta, cand = base or load_base()
     targets = {p: float(act[f"{p}_primary"].mean()) * 100 for p in PARTIES}
@@ -216,18 +228,20 @@ def main():
     s, r = run("unconditional", base=base, label="unconditional (production defaults)")
     r.to_csv(OUT / "seats_unconditional.csv", index=False)
     summary.append(s)
+    summary.append(run("conditional", ret_pp=1.0, soph_pp=1.0, by_weight=0.5, base=base,
+                       label="previous defaults (1.0 / 1.0 / 0.5)")[0])
     summary.append(run("conditional", use_adjustments=False, base=base, label="no seat adjustments")[0])
     for g in (1.0, 0.95, 0.85, 0.80):
         summary.append(run("conditional", grn_persistence=g, count=False, base=base, label=f"GRN persistence {g}")[0])
     # Seat-adjustment and by-election grids: primary errors on the affected seats only.
     grid = []
     for ret in (0.0, 0.5, 1.0, 1.5, 2.0, 3.0):
-        _, r = run("conditional", ret_pp=ret, soph_pp=0.0, count=False, base=base)
+        _, r = run("conditional", ret_pp=ret, soph_pp=0.0, by_weight=0.5, count=False, base=base)
         grid.append(dict(setting="retirement_pp", value=ret, seats=len(RETIRING),
                          mae_pp=subset_mae(r, RETIRING), mean_party_err_pp=round(100 * np.mean(
                              [r.set_index("district").at[d, f"{p}_err"] for d, p in RETIRING.items()]), 2)))
     for soph in (0.0, 0.5, 1.0, 1.5, 2.0, 3.0):
-        _, r = run("conditional", ret_pp=0.0, soph_pp=soph, count=False, base=base)
+        _, r = run("conditional", ret_pp=0.0, soph_pp=soph, by_weight=0.5, count=False, base=base)
         grid.append(dict(setting="sophomore_pp", value=soph, seats=len(SOPHOMORE),
                          mae_pp=subset_mae(r, SOPHOMORE), mean_party_err_pp=round(100 * np.mean(
                              [r.set_index("district").at[d, f"{p}_err"] for d, p in SOPHOMORE.items()]), 2)))
