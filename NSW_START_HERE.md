@@ -125,6 +125,11 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
   - A blank IND+OTH is derived.
 - POLL DATABASE now has the federal formatting.
 
+## Decisions 10 Dec 2026
+- The app's default starting primaries are the poll aggregate (NSW-OPEN-3 closed); the 2023 result stays as an option.
+- `data/nsw/NSW_POLLS.csv` (the fallback when the sheet can't be read) was refreshed from the sheet's POLL DATABASE: 36 rows, with the sheet's poll IDs, and including the Newspoll and Resolve polls of early December. At 10 Dec: 30 eligible polls; ALP 30.8, LNP 23.2, GRN 12.0, ON 25.5, IND 5.9, OTH 2.6.
+- The sheet is shared (view) with the `vic-irv-sync` service account. The Streamlit secret is added by Callum.
+
 ## Not done yet
 Candidate fields, 2027 nominations, upper house.
 

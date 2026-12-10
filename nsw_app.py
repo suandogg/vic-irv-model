@@ -42,7 +42,7 @@ with st.sidebar:
     st.caption("Calibrated as the 93-seat mean, as in the Victorian model (polls are statewide formal-vote shares: R-06).")
     from datetime import date as _date
     from SRC.nsw_polls import aggregate, load_polls, model_targets
-    source = st.radio("Starting primaries", ["2023 result (seat means)", "NSW poll aggregate"],
+    source = st.radio("Starting primaries", ["NSW poll aggregate", "2023 result (seat means)"],  # poll aggregate is the default (decision 10 Dec)
                       help="Poll aggregate: Victorian website method ported to NSW (21-day half-life, "
                            "sqrt(n) weights, IND/OTH split as in the polls). Provisional; polls from the sheet's POLL DATABASE tab.")
     if source == "NSW poll aggregate":

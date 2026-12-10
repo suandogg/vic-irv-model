@@ -9,9 +9,9 @@ class NswPollTests(unittest.TestCase):
         a = aggregate(load_polls(), date(2026, 12, 6))
         v = a["values"]
         self.assertAlmostEqual(sum(v.values()), 100, places=6)
-        self.assertEqual(a["poll_count"], 28)
-        self.assertAlmostEqual(v["ALP"], 30.0, delta=0.1)
-        self.assertAlmostEqual(v["ON"], 24.35, delta=0.1)
+        self.assertEqual(a["poll_count"], 30)
+        self.assertAlmostEqual(v["ALP"], 30.78, delta=0.1)
+        self.assertAlmostEqual(v["ON"], 25.51, delta=0.1)
 
     def test_future_polls_excluded(self):
         a = aggregate(load_polls(), date(2026, 1, 1))
@@ -19,8 +19,8 @@ class NswPollTests(unittest.TestCase):
 
     def test_incomplete_and_unsampled_polls_ineligible(self):
         r = aggregate(load_polls(), date(2026, 12, 6))["review"].set_index("poll_id")
-        self.assertFalse(r.loc["NSW-2025-06-RBA", "eligible"])
-        self.assertFalse(r.loc["NSW-2025-12-SPE", "eligible"])
+        self.assertFalse(r.loc["nsw27-redbridge-300625", "eligible"])
+        self.assertFalse(r.loc["nsw27-spectre-141225", "eligible"])
 
     def test_model_targets_poll_split(self):
         a = aggregate(load_polls(), date(2026, 12, 6))
