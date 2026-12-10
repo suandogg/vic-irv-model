@@ -39,7 +39,7 @@ TRUE = {"TRUE", "1", "YES", "Y", "ON"}
 # POLL DATABASE statuses that keep a row out of the aggregate.  Every other
 # status (currently all rows are "Draft") is passed through; the aggregate's
 # own eligibility rules then apply, as for the repo CSV.
-EXCLUDED_POLL_STATUSES = {"EXCLUDED", "REJECTED", "SUPERSEDED", "DUPLICATE", "WITHDRAWN"}
+EXCLUDED_POLL_STATUSES = {"EXCLUDE", "EXCLUDED", "REJECTED", "SUPERSEDED", "DUPLICATE", "WITHDRAWN"}
 
 
 def overlay_dir() -> Path | None:

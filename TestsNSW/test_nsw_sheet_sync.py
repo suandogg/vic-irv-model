@@ -106,6 +106,12 @@ class SheetSyncTests(unittest.TestCase):
         self.assertEqual(st["POLL DATABASE"], "sheet")
         self.assertNotIn("NSW_FORECAST_PARAMS.csv", out)
 
+    def test_excluded_status_dropped(self):
+        tabs = sheet_like()
+        tabs["POLL DATABASE"][1][1] = "Exclude"
+        out, _ = ss.build_outputs(tabs)
+        self.assertNotIn(tabs["POLL DATABASE"][1][0], set(out["NSW_POLLS.csv"]["poll_id"]))
+
     def test_matrix_row_must_sum_to_one(self):
         tabs = sheet_like()
         tabs["LOWER_ON_SOURCE_MATRIX"][1][2] = 0.9

@@ -103,7 +103,7 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
   |---|---|
   | LOWER_PRIMARY_INPUTS (+ SEAT HELPER current party and retirements) | `NSW_PRIMARY_INPUTS.csv` (region, seat type, holder, PVIs, ON strength; 2023 results and formal votes stay from the repo) |
   | LOWER_SEAT_ADJUSTMENTS | `NSW_SEAT_ADJUSTMENTS.csv` (LIB/NAT read as LNP; rows with no flag and no effect dropped) |
-  | POLL DATABASE | `NSW_POLLS.csv` (ONP read as ON; rows with status Excluded, Rejected, Superseded, Duplicate or Withdrawn are left out; Draft rows are used) |
+  | POLL DATABASE | `NSW_POLLS.csv` (ONP read as ON; rows with status Exclude, Excluded, Rejected, Superseded, Duplicate or Withdrawn are left out; Draft rows are used) |
   | LOWER_ON_SOURCE_MATRIX | `NSW_ON_SOURCE_MATRIX.csv` and `NSW_PRIMARY_PARAMS.csv` (Parameter block) |
   | FORECAST PARAMS | `NSW_FORECAST_PARAMS.csv` |
   | LOWER_CANDIDATE_SPLITS | `NSW_CANDIDATE_SPLITS.csv` |
@@ -114,6 +114,16 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 - The poll aggregate now derives a blank IND/OTH residual itself (100 minus the reported parties), so the sheet can leave it blank as the guide says.
 - Historical evidence always comes from the repo: 2023 ballots and results, by-elections, members, sibling transfers and default targets.
 - The CSVs in `data/nsw` are a fallback. Refresh them from the sheet before a release.
+
+## Sheet poll aggregate (added 10 Dec 2026)
+- The sheet tab **POLL AGGREGATE** recomputes the app's aggregate with formulas, in the federal sheet's layout. Working columns H:X are grouped. It matches `SRC/nsw_polls.py` (10 Dec: ALP 30.01, LNP 23.41, GRN 13.68, ON 24.35, IND 4.51, OTH 4.04, from 28 polls).
+- It differs from the federal tab where the NSW method differs:
+  - Draft rows count.
+  - Fieldwork end, not the later of end and publication, decides availability.
+  - It uses the raw sample, with no Roy Morgan weight and no overlap-group split.
+  - ON is averaged only over polls that report it.
+  - A blank IND+OTH is derived.
+- POLL DATABASE now has the federal formatting.
 
 ## Not done yet
 Candidate fields, 2027 nominations, upper house.
