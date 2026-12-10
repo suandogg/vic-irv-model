@@ -1,3 +1,3 @@
 district,category,candidate,share_of_category,enabled,notes
-Port Stephens,LNP,Liberal (Nathan Errington),0.5,FALSE,"Three-cornered contest per provisional 2027 field (LOWER_CANDIDATES_2027). Share is a placeholder: set and enable to split the Coalition vote."
-Port Stephens,LNP,Nationals (Mark Watson),0.5,FALSE,"Placeholder share; see above."
+Port Stephens,LNP,Liberal (Nathan Errington),0.6,TRUE,"Adopted 10 Dec 2026 on Claude's advice. Liberal is the established Coalition brand here (held 2007-14; sole Coalition candidate in 2023, 22.8%) and Errington is recontesting. 2023 NSW three-cornered contests: Liberal took 61% of the Coalition vote in Port Macquarie and 47% in Wagga Wagga, both unusual cases. Outcome-insensitive at the 10 Dec aggregate (ALP v ON final for any split from 70/30 to 40/60)."
+Port Stephens,LNP,Nationals (Mark Watson),0.4,TRUE,"Watson is a Port Stephens councillor (2024) and was One Nation's 2023 candidate here (12.9%). Part of his personal vote may come from ON rather than the Coalition; the model cannot move that between categories, so revisit if local polling appears."

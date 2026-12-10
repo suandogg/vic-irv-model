@@ -128,6 +128,7 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 ## Decisions 10 Dec 2026
 - The app's default starting primaries are the poll aggregate (NSW-OPEN-3 closed); the 2023 result stays as an option.
 - `data/nsw/NSW_POLLS.csv` (the fallback when the sheet can't be read) was refreshed from the sheet's POLL DATABASE: 36 rows, with the sheet's poll IDs, and including the Newspoll and Resolve polls of early December. At 10 Dec: 30 eligible polls; ALP 30.8, LNP 23.2, GRN 12.0, ON 25.5, IND 5.9, OTH 2.6.
+- Port Stephens LIB/NAT split adopted at Liberal 0.6 / Nationals 0.4 and enabled (sheet and repo). Reasons are in the CSV notes. The outcome doesn't depend on it at the 10 Dec aggregate (ALP v ON final for any split from 70/30 to 40/60).
 - The sheet is shared (view) with the `vic-irv-sync` service account. The Streamlit secret is added by Callum.
 
 ## Not done yet

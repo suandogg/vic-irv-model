@@ -117,6 +117,12 @@ class SplitCountTests(unittest.TestCase):
         self.assertAlmostEqual(a["winner_pct"], b["winner_pct"], places=9)
         self.assertAlmostEqual(a["exhausted"], b["exhausted"], places=6)
 
-    def test_disabled_splits_ignored(self):
+    def test_enabled_splits_loaded(self):
+        import tempfile, pandas as pd
         from SRC.nsw_model import load_splits
-        self.assertNotIn("Port Stephens", load_splits())
+        self.assertEqual(load_splits()["Port Stephens"]["LNP"], [0.6, 0.4])
+        t = pd.read_csv(ROOT / "data/nsw/NSW_CANDIDATE_SPLITS.csv")
+        t["enabled"] = "FALSE"
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as fh:
+            t.to_csv(fh.name, index=False)
+        self.assertNotIn("Port Stephens", load_splits(fh.name))
