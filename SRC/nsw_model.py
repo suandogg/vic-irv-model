@@ -52,7 +52,8 @@ def make_evidence(shrinkage_k: float = DEFAULT_SHRINKAGE_K,
     seats = pd.read_csv(nsw_path("NSW_PRIMARY_INPUTS.csv"))
     prior = OnFinalPairPrior(nsw_path("NSW_ON_FINAL_PAIR_PRIORS.csv"),
                              dict(zip(seats["district"], seats["seat_type"])), on_prior_weight)
-    return BallotEvidence(shrinkage_k=shrinkage_k, prior=prior)
+    return BallotEvidence(nsw_path("nsw2023_ballot_origin_sequences.csv"),
+                          shrinkage_k=shrinkage_k, prior=prior)
 # NSW-D21 (10 Dec 2026): raised from the Victorian 1.0/1.0. The 2019->2023 out-of-sample backtest
 # (tools/nsw_backtest_2019_2023.py) found the retiring party ~2.9 pp below and first-term MPs ~4.0 pp
 # above the unadjusted projection; 2.0 is a deliberately partial move (one election, noisy).
@@ -216,7 +217,13 @@ def run_scenario(targets: dict[str, float], on_alpha: float = DEFAULT_ON_ALPHA,
                                     return_diagnostics=True, on_donor_strength=on_donor_strength,
                                     grn_persistence=grn_persistence)
     ev = evidence or make_evidence(shrinkage_k)
-    splits = load_splits()
+    results = count_projected_seats(seats, ev, load_splits())
+    if return_diagnostics:
+        return results, ev, diag
+    return results, ev
+
+
+def count_projected_seats(seats, ev, splits):
     out = []
     for _, s in seats.iterrows():
         formal = float(s["formal_2023"])
@@ -233,9 +240,7 @@ def run_scenario(targets: dict[str, float], on_alpha: float = DEFAULT_ON_ALPHA,
             "tpp_exhaust_rate": r["tpp_exhaust_rate"], "formal_2023": formal,
             "change": r["winner"] != s["held_by"],
         })
-    if return_diagnostics:
-        return pd.DataFrame(out), ev, diag
-    return pd.DataFrame(out), ev
+    return pd.DataFrame(out)
 
 
 def seat_trace(district: str, primaries: dict[str, float], formal: float, ev: BallotEvidence):

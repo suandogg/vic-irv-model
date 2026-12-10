@@ -1,43 +1,25 @@
-"""Build the NSW website model folder from a frozen NSW release.
-
-Writes, into --out:
-  model.zip                 traced NSW engine source + frozen inputs + bridge.py (for Pyodide)
-  aggregate.json            the saved release in the website calculator's result shape
-  election-baselines.json   2023 primaries and final-pair shares by district
-  manifest.json             provenance, hashes and the parity check
-
-The bundle reads inputs from the release's own `inputs/` snapshot (via
-NSW_SHEET_OVERLAY_DIR), so the browser calculator uses exactly the release's inputs.
-Parity: the extracted bundle's central count must reproduce the release's
-prism_seats.csv, and a short forecast from the bundle must equal the same forecast
-run from the repository.
-"""
+"""Build the NSW browser calculator and saved forecast from a frozen release."""
 from __future__ import annotations
 
 import argparse
-import builtins
 import csv
 import hashlib
 import io
 import json
+import math
 import os
+import random
 import subprocess
 import sys
 import tempfile
 import zipfile
+from datetime import date
 from pathlib import Path
+
+from nsw_browser_bundle import PYODIDE, PYTHON, build_browser_zip
 
 ROOT = Path(__file__).resolve().parents[1]
 PARTIES = ["ALP", "LNP", "GRN", "ON", "IND", "OTH"]
-
-BRIDGE = '''"""Pyodide adapter for the frozen NSW model (no network, no Sheets)."""
-import os
-os.environ["NSW_SHEET_OVERLAY_DIR"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inputs")
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from SRC.nsw_web import calculate  # noqa: E402,F401
-'''
-
 
 def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
@@ -48,56 +30,15 @@ def read(path):
         return list(csv.DictReader(f))
 
 
-def trace(release: Path):
-    """Run one scenario in-process and record every repository file it opens or imports."""
-    os.environ["NSW_SHEET_OVERLAY_DIR"] = str(release / "inputs")
-    sys.path.insert(0, str(ROOT))
-    opened = set()
-    real_open = builtins.open
-
-    def spy(file, *a, **k):
-        try:
-            p = Path(file).resolve()
-            if ROOT in p.parents:
-                opened.add(p)
-        except TypeError:
-            pass
-        return real_open(file, *a, **k)
-
-    builtins.open = spy
-    try:
-        from SRC.nsw_web import calculate
-        targets = json.loads((release / "manifest.json").read_text())["targets"]
-        calculate({"targets": targets, "draws": 2})
-    finally:
-        builtins.open = real_open
-    mods = {Path(m.__file__).resolve() for m in list(sys.modules.values())
-            if getattr(m, "__file__", None) and ROOT in Path(m.__file__).resolve().parents}
-    return sorted(mods | opened)
-
-
-def build_zip(release: Path, files):
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        names = []
-        for p in files:
-            rel = p.relative_to(ROOT).as_posix()
-            if rel.startswith("data/nsw/") or rel.startswith("SRC/") or rel == "SRC/__init__.py":
-                info = zipfile.ZipInfo(rel, (2026, 1, 1, 0, 0, 0)); info.compress_type = zipfile.ZIP_DEFLATED
-                z.writestr(info, p.read_bytes()); names.append(rel)
-        if "SRC/__init__.py" not in names and (ROOT / "SRC/__init__.py").exists():
-            info = zipfile.ZipInfo("SRC/__init__.py", (2026, 1, 1, 0, 0, 0))
-            z.writestr(info, (ROOT / "SRC/__init__.py").read_bytes()); names.append("SRC/__init__.py")
-        for p in sorted((release / "inputs").iterdir()):
-            info = zipfile.ZipInfo("inputs/" + p.name, (2026, 1, 1, 0, 0, 0)); info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, p.read_bytes()); names.append("inputs/" + p.name)
-        info = zipfile.ZipInfo("bridge.py", (2026, 1, 1, 0, 0, 0))
-        z.writestr(info, BRIDGE); names.append("bridge.py")
-    return buf.getvalue(), sorted(names)
-
-
 def aggregate(release: Path):
+    from SRC.nsw_polls import aggregate as aggregate_polls, load_polls, model_targets
+
     m = json.loads((release / "manifest.json").read_text())
+    poll_result = aggregate_polls(load_polls(release / "inputs" / "NSW_POLLS.csv"),
+                                  date.fromisoformat(m["polling_origin"]["as_of"]))
+    exact = model_targets(poll_result["values"], poll_result["ind_share_of_residual"])
+    if {party: round(float(value), 6) for party, value in exact.items()} != m["targets"]:
+        raise ValueError("Frozen poll inputs do not reproduce the release targets.")
     vd = json.loads((release / "seat-vote-details.json").read_text())["central_counts"]
     inputs = {r["district"]: r for r in read(release / "inputs" / "NSW_PRIMARY_INPUTS.csv")} \
         if (release / "inputs" / "NSW_PRIMARY_INPUTS.csv").exists() else \
@@ -120,7 +61,7 @@ def aggregate(release: Path):
     fc = sw["forecast"]
     pairs = {k: {party: {q: v[party][q] for q in ("lower", "q25", "median", "q75", "upper")} for party in v}
              for k, v in fc["pairs"].items()}
-    return {"central": central, "targets": m["targets"], "draws": len(counts),
+    return {"central": central, "targets": m["targets"], "calculator_targets": exact, "draws": len(counts),
             "national": {"alp_lnp": sw["prism"]["alp_lnp"]["ALP"] / 100, "alp_on": sw["prism"]["alp_on"]["ALP"] / 100,
                          "exhaust_rate": exh},
             "national_forecast": {"draw_count": fc["draw_count"], "pairs": pairs},
@@ -139,55 +80,104 @@ def baselines(release: Path):
     return {"year": 2023, "seats": seats}
 
 
-def parity(zip_bytes, release: Path, draws: int):
-    """Run the extracted bundle in a clean subprocess; compare with the release and the repo."""
-    targets = json.loads((release / "manifest.json").read_text())["targets"]
-    code = ("import json,sys;sys.path.insert(0,'.');import bridge;"
-            f"r=bridge.calculate({{'targets':{json.dumps(targets)},'draws':{draws}}});"
-            "print(json.dumps(r))")
-    with tempfile.TemporaryDirectory() as d:
-        zipfile.ZipFile(io.BytesIO(zip_bytes)).extractall(d)
-        env = {k: v for k, v in os.environ.items() if k != "NSW_SHEET_OVERLAY_DIR"}
-        out = subprocess.run([sys.executable, "-I", "-c", code], cwd=d, env=env, capture_output=True, text=True,
-                             check=True)
-    bundle = json.loads(out.stdout.strip().splitlines()[-1])
-    prism = {r["Seat"]: r for r in read(release / "prism_seats.csv")}
-    mism = [r["division"] for r in bundle["central"]
-            if r["winner"] != prism[r["division"]]["PRISM winner"]
-            or r["runner_up"] != prism[r["division"]]["PRISM runner-up"]
-            or abs(100 * r["winner_pct"] - float(prism[r["division"]]["PRISM winner vote (%)"])) > 1e-6]
-    os.environ["NSW_SHEET_OVERLAY_DIR"] = str(release / "inputs")
+def equal_results(actual, expected):
+    if isinstance(expected, float):
+        return math.isclose(actual, expected, rel_tol=0, abs_tol=1e-12)
+    if isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(
+            equal_results(actual[key], value) for key, value in expected.items()
+        )
+    if isinstance(expected, list):
+        return len(actual) == len(expected) and all(
+            equal_results(left, right) for left, right in zip(actual, expected)
+        )
+    return actual == expected
+
+
+def parity(zip_bytes, release: Path, saved):
+    """Verify all district and statewide results, including frozen release output."""
+    targets = saved["calculator_targets"]
+    rng = random.Random(2027)
+    scenarios = [targets, dict(zip(PARTIES, [35, 28, 9, 21.29, 4, 2.71])),
+                 dict(zip(PARTIES, [38, 33, 12, 1, 9, 7]))]
+    for _ in range(6):
+        weights = [rng.uniform(a, b) for a, b in ((28, 45), (20, 42), (7, 16),
+                                                   (3, 26), (4, 13), (2, 9))]
+        scenarios.append(dict(zip(PARTIES, [100 * weight / sum(weights) for weight in weights])))
+    code = """import json, sys
+sys.path.insert(0, '.')
+import bridge
+try:
+    bridge.calculate({"draws": 1})
+except ValueError:
+    pass
+else:
+    raise AssertionError("Browser bundle accepted simulations")
+print(json.dumps([bridge.calculate({"targets": targets}) for targets in json.load(sys.stdin)]))
+"""
+    with tempfile.TemporaryDirectory() as directory:
+        zipfile.ZipFile(io.BytesIO(zip_bytes)).extractall(directory)
+        result = subprocess.run(
+            [sys.executable, "-I", "-c", code], cwd=directory, input=json.dumps(scenarios),
+            capture_output=True, text=True,
+        )
+        if result.returncode:
+            raise RuntimeError(result.stderr)
+    output = json.loads(result.stdout)
     from SRC.nsw_web import calculate
-    repo = calculate({"targets": targets, "draws": draws})
-    same_draws = bundle.get("counts") == repo.get("counts") and bundle.get("seats") == repo.get("seats")
-    return {"central_districts": len(bundle["central"]), "central_mismatches": mism,
-            "forecast_draws_compared": draws, "forecast_identical_to_repository": same_draws,
-            "passed": not mism and len(bundle["central"]) == 93 and same_draws}
+
+    differences = [i for i, (actual, scenario) in enumerate(zip(output, scenarios, strict=True))
+                   if not equal_results(actual, calculate({"targets": scenario}))]
+    default = {row["division"]: row for row in output[0]["central"]}
+    prism = {row["Seat"]: row for row in read(release / "prism_seats.csv")}
+    mismatches = sorted(default.keys() ^ prism.keys())
+    mismatches += [
+        name for name in sorted(default.keys() & prism.keys())
+        if default[name]["winner"] != prism[name]["PRISM winner"]
+        or default[name]["runner_up"] != prism[name]["PRISM runner-up"]
+        or abs(100 * default[name]["winner_pct"] - float(prism[name]["PRISM winner vote (%)"])) > 1e-6
+    ]
+    saved_ok = (len(saved["counts"]) == saved["national_forecast"]["draw_count"]
+                == len(read(release / "draws.csv"))
+                and all(sum(draw.values()) == 93 for draw in saved["counts"])
+                and len(saved["seats"]) == 93
+                and equal_results(output[0]["central"], saved["central"])
+                and equal_results(output[0]["national"], saved["national"]))
+    return {"central_districts": len(default), "central_mismatches": mismatches,
+            "scenarios_compared": len(scenarios), "scenario_mismatches": differences,
+            "saved_forecast_checked": saved_ok,
+            "passed": len(default) == 93 and not mismatches and not differences and saved_ok}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--release", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--parity-draws", type=int, default=10)
     a = ap.parse_args()
     release, out = Path(a.release).resolve(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    files = trace(release)
-    zip_bytes, names = build_zip(release, files)
-    check = parity(zip_bytes, release, a.parity_draws)
+    m = json.loads((release / "manifest.json").read_text())
+    for name, record in m["input_hashes"].items():
+        if sha((release / "inputs" / name).read_bytes()) != record["sha256"]:
+            raise SystemExit(f"Frozen NSW input checksum mismatch: {name}")
+    for name, expected in m["files"].items():
+        if sha((release / name).read_bytes()) != expected:
+            raise SystemExit(f"Frozen NSW output checksum mismatch: {name}")
+    os.environ["NSW_SHEET_OVERLAY_DIR"] = str(release / "inputs")
+    sys.path.insert(0, str(ROOT))
+    zip_bytes, names = build_browser_zip(ROOT)
+    agg = aggregate(release)
+    check = parity(zip_bytes, release, agg)
     if not check["passed"]:
         raise SystemExit(f"Parity failed: {check}")
-    m = json.loads((release / "manifest.json").read_text())
     (out / "model.zip").write_bytes(zip_bytes)
-    agg = aggregate(release)
     (out / "aggregate.json").write_text(json.dumps(agg, separators=(",", ":")) + "\n")
     (out / "election-baselines.json").write_text(json.dumps(baselines(release), indent=1) + "\n")
     manifest = {"release_id": release.name, "model_commit": m.get("model_commit"), "model_dirty": m.get("model_dirty"),
                 "engine_hash": m.get("engine_hash"), "model_zip_sha256": sha(zip_bytes), "model_zip_files": names,
                 "targets": m["targets"], "simulations": m["settings"]["SIMULATIONS"],
                 "polling_origin": m.get("polling_origin"), "status": m.get("status"), "label": m.get("label"),
-                "max_browser_draws": 200, "pyodide": "0.29.2", "parity": check,
+                "max_browser_draws": 0, "pyodide": PYODIDE, "python": list(PYTHON), "parity": check,
                 "release_manifest_sha256": sha((release / "manifest.json").read_bytes())}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(json.dumps({"zip_bytes": len(zip_bytes), "files": len(names), "parity": check}, indent=1))
