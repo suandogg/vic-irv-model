@@ -1,14 +1,28 @@
 Parameter,Value,Units,Source,Explanation
 SIMULATIONS,200,draws,app default,Number of simulated elections. Not a calibrated forecast.
 SEED,20270313,integer,NSW,Fixed seed for reproducible runs.
-STATEWIDE_SD_ALP_PP,2.58324923279813,primary pp SD,Victorian release default (v7),Independent statewide party error before projection to a non-negative total of 100. Not fitted to NSW polling.
-STATEWIDE_SD_LNP_PP,2.58324923279813,primary pp SD,Victorian release default (v7),As above.
+STATEWIDE_SD_ALP_PP,2.23,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",ALP/LNP statewide SD; with corr -0.45 gives an ALP-LNP gap SD of about 3.8 (24 state elections 2010-26: gap RMS 3.8).
+STATEWIDE_SD_LNP_PP,2.23,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",ALP/LNP statewide SD; with corr -0.45 gives an ALP-LNP gap SD of about 3.8 (24 state elections 2010-26: gap RMS 3.8).
 STATEWIDE_SD_GRN_PP,1.4686042013221317,primary pp SD,Victorian release default (v7),As above.
 STATEWIDE_SD_ON_PP,2.134003178186207,primary pp SD,Victorian release default (v7),As above.
 STATEWIDE_SD_IND_PP,0.8618931878317271,primary pp SD,Victorian release default (v7),As above.
 STATEWIDE_SD_OTH_PP,0.8618931878317271,primary pp SD,Victorian release default (v7),As above.
 REGION_PRIMARY_SD_PP,0.75,primary pp SD,Victorian FORECAST PARAMS,Shared party shock within each of the 12 NSW Parliament regions (Victoria uses 8 upper-house regions); rebalanced to drawn statewide totals.
 SEAT_PRIMARY_SD_PP,2.5,primary pp SD,Victorian FORECAST PARAMS,Independent seat/party residual; rebalanced to drawn statewide totals.
+STATEWIDE_ALP_LNP_CORR,-0.45,correlation,"NSW-D18 (10 Dec 2026), Vic 2026 audit",ALP-LNP statewide error correlation (state final polls 2010-26: -0.46; since 2017: -0.55).
+STATEWIDE_TAIL_DF,5,degrees of freedom,"NSW-D18 (10 Dec 2026), Vic 2026 audit","One variance-preserving Student-t multiplier per draw on all statewide errors, for occasional large misses (Tas 2025, Vic 2026)."
+SEATTYPE_SD_ALP_PP,2.5,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Shock shared by all seats of a seat type (shared SD by seat type: Vic 2026 LNP 3.3 ON 3.3 GRN 1.4 ALP 1.1; SA 2026 ALP 4.3 LNP 3.7 ON 1.2 GRN 0.4).
+SEATTYPE_SD_LNP_PP,3.5,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Shock shared by all seats of a seat type (shared SD by seat type: Vic 2026 LNP 3.3 ON 3.3 GRN 1.4 ALP 1.1; SA 2026 ALP 4.3 LNP 3.7 ON 1.2 GRN 0.4).
+SEATTYPE_SD_GRN_PP,1.0,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Shock shared by all seats of a seat type (shared SD by seat type: Vic 2026 LNP 3.3 ON 3.3 GRN 1.4 ALP 1.1; SA 2026 ALP 4.3 LNP 3.7 ON 1.2 GRN 0.4).
+SEATTYPE_SD_ON_PP,2.5,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Shock shared by all seats of a seat type (shared SD by seat type: Vic 2026 LNP 3.3 ON 3.3 GRN 1.4 ALP 1.1; SA 2026 ALP 4.3 LNP 3.7 ON 1.2 GRN 0.4).
+SEATTYPE_SD_IND_PP,0,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Shock shared by all seats of a seat type (shared SD by seat type: Vic 2026 LNP 3.3 ON 3.3 GRN 1.4 ALP 1.1; SA 2026 ALP 4.3 LNP 3.7 ON 1.2 GRN 0.4).
+SEATTYPE_SD_OTH_PP,0,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Shock shared by all seats of a seat type (shared SD by seat type: Vic 2026 LNP 3.3 ON 3.3 GRN 1.4 ALP 1.1; SA 2026 ALP 4.3 LNP 3.7 ON 1.2 GRN 0.4).
+SEAT_SD_ALP_PP,3.2,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Independent seat shock by party (Vic 2026 within-seat-type SD: ALP 3.2 LNP 3.9 GRN 2.1 ON 3.5). IND/OTH keep 2.5.
+SEAT_SD_LNP_PP,3.8,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Independent seat shock by party (Vic 2026 within-seat-type SD: ALP 3.2 LNP 3.9 GRN 2.1 ON 3.5). IND/OTH keep 2.5.
+SEAT_SD_GRN_PP,2.0,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Independent seat shock by party (Vic 2026 within-seat-type SD: ALP 3.2 LNP 3.9 GRN 2.1 ON 3.5). IND/OTH keep 2.5.
+SEAT_SD_ON_PP,3.5,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Independent seat shock by party (Vic 2026 within-seat-type SD: ALP 3.2 LNP 3.9 GRN 2.1 ON 3.5). IND/OTH keep 2.5.
+SEAT_SD_IND_PP,2.5,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Independent seat shock by party (Vic 2026 within-seat-type SD: ALP 3.2 LNP 3.9 GRN 2.1 ON 3.5). IND/OTH keep 2.5.
+SEAT_SD_OTH_PP,2.5,primary pp SD,"NSW-D18 (10 Dec 2026), Vic 2026 audit",Independent seat shock by party (Vic 2026 within-seat-type SD: ALP 3.2 LNP 3.9 GRN 2.1 ON 3.5). IND/OTH keep 2.5.
 ON_ALPHA_SD,0.08,parameter SD,Victorian FORECAST PARAMS,Uncertainty around ON alpha; clipped to 0.01-2.
 ON_DONOR_STRENGTH_SD,0.05,parameter SD,Victorian FORECAST PARAMS,Uncertainty around ON donor strength; clipped to 0-1.
 RETIREMENT_EFFECT_SD_PP,0.3,primary pp SD,Victorian FORECAST PARAMS,Shared uncertainty in the retirement penalty.

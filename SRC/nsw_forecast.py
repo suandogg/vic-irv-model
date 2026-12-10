@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from SRC.constants import PARTIES
-from SRC.forecast_engine import binomial_interval, draw_targets, perturb_local_primaries
+from SRC.forecast_engine import binomial_interval, draw_targets, perturb_local_primaries, simplex
 from SRC.nsw_sheet_sync import nsw_path
 from SRC.nsw_model import (DEFAULT_BYELECTION_WEIGHT, DEFAULT_ON_ALPHA, DEFAULT_ON_DONOR_STRENGTH, DEFAULT_RETIREMENT_PP,
                            DEFAULT_GRN_PERSISTENCE, DEFAULT_SOPHOMORE_PP, apply_byelection_blend, apply_on_edu_trial,
@@ -26,6 +26,54 @@ def load_settings(path=None) -> dict:
     t = pd.read_csv(path or nsw_path("NSW_FORECAST_PARAMS.csv"))
     out = dict(zip(t["Parameter"], t["Value"].astype(float)))
     out["SIMULATIONS"] = int(out["SIMULATIONS"]); out["SEED"] = int(out["SEED"])
+    return out
+
+
+def draw_targets_nsw(targets, settings, rng):
+    """Statewide draw (NSW-D18). Without the NSW-D18 keys this is the Victorian draw_targets.
+
+    Adds an ALP-LNP error correlation (STATEWIDE_ALP_LNP_CORR) and one variance-preserving
+    Student-t multiplier per draw (STATEWIDE_TAIL_DF) for occasional large polling misses.
+    """
+    if "STATEWIDE_ALP_LNP_CORR" not in settings:
+        return draw_targets(targets, settings, rng)
+    centre = np.array([float(targets[p]) for p in PARTIES]); centre = centre / centre.sum() * 100
+    sd = np.array([settings[f"STATEWIDE_SD_{p}_PP"] for p in PARTIES])
+    z = rng.normal(size=len(PARTIES))
+    rho = float(settings["STATEWIDE_ALP_LNP_CORR"]); a, l = PARTIES.index("ALP"), PARTIES.index("LNP")
+    z[l] = rho * z[a] + np.sqrt(1 - rho ** 2) * z[l]
+    df = float(settings.get("STATEWIDE_TAIL_DF", 0))
+    if df > 2:
+        z *= np.sqrt((df - 2) / rng.chisquare(df))
+    return dict(zip(PARTIES, simplex(centre + z * sd)))
+
+
+def perturb_nsw(seats, settings, rng):
+    """Local primary noise (NSW-D18). Without the NSW-D18 keys this is perturb_local_primaries.
+
+    Three layers, then the same raking as the Victorian engine (keeps each seat total and the
+    drawn statewide equal-seat means): a region shock (REGION_PRIMARY_SD_PP), a seat-type shock
+    by party (SEATTYPE_SD_<P>_PP) and an independent seat shock by party (SEAT_SD_<P>_PP).
+    """
+    if "SEATTYPE_SD_LNP_PP" not in settings:
+        return perturb_local_primaries(seats, settings, rng)
+    base = seats[PARTIES].to_numpy(dtype=float)
+    rows, columns = base.sum(axis=1), base.sum(axis=0)
+    reg = {r: rng.normal(0, settings["REGION_PRIMARY_SD_PP"], len(PARTIES)) for r in sorted(seats.region.unique())}
+    typ_sd = np.array([settings[f"SEATTYPE_SD_{p}_PP"] for p in PARTIES])
+    typ = {t: rng.normal(size=len(PARTIES)) * typ_sd for t in sorted(seats.seat_type.unique())}
+    seat_sd = np.array([settings.get(f"SEAT_SD_{p}_PP", settings["SEAT_PRIMARY_SD_PP"]) for p in PARTIES])
+    shock = (np.array([reg[r] for r in seats.region]) + np.array([typ[t] for t in seats.seat_type])
+             + rng.normal(size=base.shape) * seat_sd) / 100
+    perturbed = np.where(base > 0, np.maximum(base + shock, 1e-12), 0)
+    for _ in range(2000):
+        perturbed *= np.divide(columns, perturbed.sum(axis=0), out=np.zeros_like(columns), where=columns > 0)
+        perturbed *= (rows / perturbed.sum(axis=1))[:, None]
+        if np.max(np.abs(perturbed.sum(axis=0) - columns)) < 1e-9:
+            break
+    else:
+        raise ValueError("Local primary balancing did not converge")
+    out = seats.copy(); out[PARTIES] = perturbed
     return out
 
 
@@ -46,7 +94,7 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
     splits = load_splits()
     seat_rows, draw_rows = [], []
     for d in range(n):
-        t = draw_targets(targets, settings, rng)
+        t = draw_targets_nsw(targets, settings, rng)
         # The simplex projection can return exactly 0 for a small party (e.g. ON at
         # 1.8 +/- 2.1).  Keep any party with a positive central target at a 0.01 pp
         # floor so seat calibration stays defined (the Victorian calibration divides by it).
@@ -62,7 +110,7 @@ def simulate(targets, settings=None, n=None, seed=None, evidence: BallotEvidence
         seats = project_primaries(draw_inputs, t, alpha, adjustments=adjustments,
                                   retirement_pp=ret, sophomore_pp=soph, on_donor_strength=donor,
                                   grn_persistence=grn_persistence)
-        seats = perturb_local_primaries(seats, settings, rng)
+        seats = perturb_nsw(seats, settings, rng)
         shocks = {"sd": settings["NSW_PREF_LOG_SD"],
                   "z": {o: dict(zip(PARTIES + [EXH], rng.normal(size=len(PARTIES) + 1))) for o in PARTIES}}
         counts = dict.fromkeys(PARTIES, 0)
