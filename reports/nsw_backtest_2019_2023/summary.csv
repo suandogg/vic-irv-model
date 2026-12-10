@@ -1,0 +1,8 @@
+label,variant,grn_persistence,ret_pp,soph_pp,by_weight,adjustments,ALP_mae_pp,LNP_mae_pp,GRN_mae_pp,major_mae_pp,winners,pairs,w2cp_mae_pp,alp2pp_mae_pp,exh_mae_pp
+conditional (production defaults),conditional,0.9,1.0,1.0,0.5,True,3.7,4.14,1.38,3.072,83.0,86.0,4.37,4.71,2.02
+unconditional (production defaults),unconditional,0.9,1.0,1.0,0.5,True,4.63,5.54,1.6,3.922,81.0,75.0,4.65,4.83,3.57
+no seat adjustments,conditional,0.9,1.0,1.0,0.5,False,3.83,4.24,1.39,3.15,83.0,86.0,4.5,4.87,2.04
+GRN persistence 1.0,conditional,1.0,1.0,1.0,0.5,True,3.71,4.11,1.39,3.072,,,,,
+GRN persistence 0.95,conditional,0.95,1.0,1.0,0.5,True,3.71,4.13,1.37,3.067,,,,,
+GRN persistence 0.85,conditional,0.85,1.0,1.0,0.5,True,3.71,4.15,1.4,3.089,,,,,
+GRN persistence 0.8,conditional,0.8,1.0,1.0,0.5,True,3.72,4.17,1.44,3.112,,,,,
