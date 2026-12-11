@@ -50,7 +50,7 @@ def aggregate(release: Path):
         central.append({"division": name, "division_key": district_key(name), "region": i["region"],
                         "seat_type": i["seat_type"], "held_by": i["held_by"], "winner": c["winner"],
                         "runner_up": c["runner_up"], "winner_pct": c["winner_pct"], "exhaust_rate": c["exhaust_rate"],
-                        "alp_2pp": c["ALP_2PP"], "alp_on": c["ALP_ON_2CP"],
+                        "three_candidate": c["three_candidate"], "alp_2pp": c["ALP_2PP"], "alp_on": c["ALP_ON_2CP"],
                         **{p: c["primary"][p] / 100 for p in PARTIES}})
     sw = json.loads((release / "statewide.json").read_text())
     w = {r["Seat"]: float(r["Formal vote weight"]) for r in read(release / "prism_seats.csv")}

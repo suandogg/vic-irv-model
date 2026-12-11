@@ -144,7 +144,7 @@ def main():
                       "PRISM winner vote (%)": 100 * r.winner_pct, "PRISM runner-up vote (%)": 100 * (1 - r.winner_pct),
                       "ALP-LNP 2PP (%)": 100 * r.ALP_2PP, "ALP-ONP 2CP (%)": 100 * aon_pct,
                       "Formal vote weight": int(r.formal_2023)})
-        central[r.district] = {"winner": r.winner, "runner_up": r.runner_up, "winner_pct": r.winner_pct,
+        central[r.district] = {"three_candidate": r.three_candidate, "winner": r.winner, "runner_up": r.runner_up, "winner_pct": r.winner_pct,
                                "runner_up_pct": 1 - r.winner_pct, "ALP_2PP": r.ALP_2PP, "ALP_ON_2CP": aon_pct,
                                "exhaust_rate": r.exhaust_rate, "matchup": r.matchup,
                                "primary": {p: 100 * getattr(r, p) for p in PARTIES}}
@@ -215,7 +215,7 @@ def main():
                     a23["runner_up_cat"]: 100 - 100 * float(a23["winner_2cp_share"])}
         comparable = {c["winner"], c["runner_up"]} == set(hist_tcp)
         sw_w = c["winner_pct"] * 100 - hist_tcp[c["winner"]] if comparable else None
-        details[dist] = {"baseline_year": 2023, "primary": c["primary"],
+        details[dist] = {"three_candidate": c["three_candidate"], "baseline_year": 2023, "primary": c["primary"],
                          "primary_swings": {p: c["primary"][p] - hist_primary[p] for p in PARTIES},
                          "tcp_swings": {c["winner"]: sw_w, c["runner_up"]: (-sw_w if sw_w is not None else None)},
                          "tcp_comparable": comparable,

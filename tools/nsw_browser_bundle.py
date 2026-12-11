@@ -154,7 +154,7 @@ def build_browser_zip(root):
     # unnecessary in the shipped count module.
     opv_nodes = ast.parse("from __future__ import annotations\nfrom SRC.constants import PARTIES\ndef shock_flows(flows, origin, shocks): return flows").body
     opv_nodes += selected((src / "nsw_opv.py").read_text(), [
-        "EXH", "DEFAULT_SIBLING_SHARE", "district_key", "run_count",
+        "EXH", "DEFAULT_SIBLING_SHARE", "district_key", "three_candidate_stage", "run_count",
         "run_district", "run_count_split",
     ])
     web_nodes = ast.parse(WEB).body + selected((src / "nsw_web.py").read_text(),

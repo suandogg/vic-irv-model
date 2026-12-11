@@ -235,7 +235,7 @@ def count_projected_seats(seats, ev, splits):
             **{p: float(s[p]) for p in PARTIES},
             "winner": r["winner"], "runner_up": r["runner_up"],
             "winner_pct": r["winner_pct"], "margin": r["margin"],
-            "matchup": r["matchup"], "elimination_order": r["elimination_order"],
+            "three_candidate": r["three_candidate"], "matchup": r["matchup"], "elimination_order": r["elimination_order"],
             "exhaust_rate": r["exhaust_rate"], "ALP_2PP": r["ALP_2PP"],
             "tpp_exhaust_rate": r["tpp_exhaust_rate"], "formal_2023": formal,
             "change": r["winner"] != s["held_by"],

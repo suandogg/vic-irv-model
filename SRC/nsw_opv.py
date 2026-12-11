@@ -211,6 +211,18 @@ def shock_flows(flows, origin, shocks):
     return {x: v / tot for x, v in vals.items()} if tot > 0 else flows
 
 
+def three_candidate_stage(standing, excluded):
+    """Shares of continuing votes immediately before the last exclusion."""
+    continuing = sum(votes for _, _, votes in standing)
+    candidates = []
+    for party, index, votes in sorted(standing, key=lambda item: -item[2]):
+        entity = f"{party}-{index + 1}"
+        candidates.append(dict(id=entity, entity=entity, category=party, party=party,
+                               name="", share=100 * votes / continuing))
+    gap = candidates[1]["share"] - candidates[2]["share"]
+    return dict(candidates=candidates, excluded=excluded, gap=gap)
+
+
 def run_count(district, district_votes, evidence: BallotEvidence,
               keep=None, trace=False, shocks=None):
     """Six-category OPV count.  `keep` forces a final pair (e.g. ALP, LNP).
@@ -228,12 +240,15 @@ def run_count(district, district_votes, evidence: BallotEvidence,
                 alive.append(p)
     totals = lambda: {h: sum(parcels[h].values()) for h in PARTIES}
     order, rows = [], []
+    three = None
     while len(alive) > 2:
         t = totals()
         cands = [p for p in alive if not keep or p not in keep]
         if not cands:
             break
         h = min(cands, key=lambda p: (t[p], PARTIES.index(p)))
+        if len(alive) == 3 and not keep and shocks is None:
+            three = three_candidate_stage([(p, 0, t[p]) for p in alive], f"{h}-1")
         order.append(h)
         alive = [p for p in alive if p != h]
         moved = {x: 0.0 for x in alive + [EXH]}
@@ -270,6 +285,7 @@ def run_count(district, district_votes, evidence: BallotEvidence,
         "exhaust_rate": exh_total / formal if formal else 0.0,
         "exhausted_by_origin": exhausted,
     }
+    out["three_candidate"] = three
     if trace:
         out["trace"] = rows
     return out
@@ -333,6 +349,7 @@ def run_count_split(district, district_votes, evidence: BallotEvidence, splits: 
     exhausted = {o: 0.0 for o in PARTIES}
     total = lambda h: sum(parcels[h].values())
     order, rows = [], []
+    three = None
 
     def give(cat, amount, origin, alive_h):
         hs = [h for h in alive_h if h[0] == cat]
@@ -342,6 +359,9 @@ def run_count_split(district, district_votes, evidence: BallotEvidence, splits: 
 
     while len(alive) > 2:
         h = min(alive, key=lambda x: (total(x), PARTIES.index(x[0]), x[1]))
+        if len(alive) == 3 and shocks is None:
+            three = three_candidate_stage([(p, i, total((p, i))) for p, i in alive],
+                                          f"{h[0]}-{h[1] + 1}")
         order.append(f"{h[0]}{'' if h[1] == 0 else h[1] + 1}")
         alive = [x for x in alive if x != h]
         cats_after = sorted({x[0] for x in alive}, key=PARTIES.index)
@@ -390,6 +410,7 @@ def run_count_split(district, district_votes, evidence: BallotEvidence, splits: 
         "exhaust_rate": exh_total / formal if formal else 0.0,
         "exhausted_by_origin": exhausted, "split": True,
     }
+    out["three_candidate"] = three
     if trace:
         out["trace"] = rows
     return out

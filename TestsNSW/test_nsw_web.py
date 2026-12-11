@@ -18,6 +18,14 @@ class NswWebTests(unittest.TestCase):
         r = calculate({"targets": t, "draws": 0})
         res, _ = run_scenario(t)
         self.assertEqual(len(r["central"]), 93)
+        for row in r["central"]:
+            stage = row["three_candidate"]
+            candidates = stage["candidates"]
+            self.assertEqual(len({c["entity"] for c in candidates}), 3)
+            self.assertAlmostEqual(sum(c["share"] for c in candidates), 100)
+            remaining = [c["category"] for c in candidates if c["entity"] != stage["excluded"]]
+            self.assertCountEqual(remaining, [row["winner"], row["runner_up"]])
+            self.assertAlmostEqual(stage["gap"], candidates[1]["share"]-candidates[2]["share"])
         self.assertEqual([x["winner"] for x in r["central"]], list(res["winner"]))
         self.assertNotIn("counts", r)
 

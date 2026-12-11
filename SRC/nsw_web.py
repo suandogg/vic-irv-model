@@ -61,7 +61,7 @@ def central(targets):
         alp_on = aon["winner_pct"] if aon["winner"] == "ALP" else aon["runner_up_pct"]
         rows.append({"division": r.district, "division_key": district_key(r.district), "region": r.region,
                      "seat_type": r.seat_type, "held_by": r.held_by, "winner": r.winner, "runner_up": r.runner_up,
-                     "winner_pct": float(r.winner_pct), "exhaust_rate": float(r.exhaust_rate),
+                     "three_candidate": r.three_candidate, "winner_pct": float(r.winner_pct), "exhaust_rate": float(r.exhaust_rate),
                      "alp_2pp": float(r.ALP_2PP), "alp_on": float(alp_on),
                      **{p: float(getattr(r, p)) for p in PARTIES}})
     statewide = {"alp_lnp": float(np.dot([r["alp_2pp"] for r in rows], w) / w.sum()),
