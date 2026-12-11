@@ -104,6 +104,11 @@ def parity(zip_bytes, release: Path, saved):
         weights = [rng.uniform(a, b) for a, b in ((28, 45), (20, 42), (7, 16),
                                                    (3, 26), (4, 13), (2, 9))]
         scenarios.append(dict(zip(PARTIES, [100 * weight / sum(weights) for weight in weights])))
+    # Preserve the earlier stress cases and add the exact hash-seed regression cases.
+    rng = random.Random(20270313)
+    for _ in range(20):
+        weights = [rng.uniform(.55, 1.45) * targets[p] for p in PARTIES]
+        scenarios.append(dict(zip(PARTIES, [100 * x / sum(weights) for x in weights])))
     code = """import json, sys
 sys.path.insert(0, '.')
 import bridge
@@ -127,7 +132,7 @@ print(json.dumps([bridge.calculate({"targets": targets}) for targets in json.loa
     from SRC.nsw_web import calculate
 
     differences = [i for i, (actual, scenario) in enumerate(zip(output, scenarios, strict=True))
-                   if not equal_results(actual, calculate({"targets": scenario}))]
+                   if actual != calculate({"targets": scenario})]
     default = {row["division"]: row for row in output[0]["central"]}
     prism = {row["Seat"]: row for row in read(release / "prism_seats.csv")}
     mismatches = sorted(default.keys() ^ prism.keys())

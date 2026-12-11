@@ -167,3 +167,5 @@ preferences or modelling assumptions changed. The original 10,000 draws remain f
 Run python3 -B -m unittest TestsNSW.test_nsw_determinism with NSW_SHEET_OVERLAY_DIR
 pointing at the release inputs to compare the December defaults and 20 scenarios under
 three Python hash seeds. Cross-platform library equality is a separate browser check.
+The calculator adapter uses math.fsum for the same formal-vote weighted averages
+on native and WebAssembly builds, avoiding platform-dependent BLAS reduction order.

@@ -54,8 +54,9 @@ def check_payload(payload):
 def central(targets):
     ev = evidence()
     res, _ = run_scenario(targets, evidence=ev)
-    rows, w = [], res["formal_2023"].astype(float).to_numpy()
+    rows, weights = [], []
     for r in res.itertuples(index=False):
+        weights.append(float(r.formal_2023))
         votes = {p: getattr(r, p) * r.formal_2023 for p in PARTIES}
         aon = run_count(r.district, votes, ev, keep=("ALP", "ON"))
         alp_on = aon["winner_pct"] if aon["winner"] == "ALP" else aon["runner_up_pct"]
@@ -64,9 +65,13 @@ def central(targets):
                      "three_candidate": r.three_candidate, "winner_pct": float(r.winner_pct), "exhaust_rate": float(r.exhaust_rate),
                      "alp_2pp": float(r.ALP_2PP), "alp_on": float(alp_on),
                      **{p: float(getattr(r, p)) for p in PARTIES}})
-    statewide = {"alp_lnp": float(np.dot([r["alp_2pp"] for r in rows], w) / w.sum()),
-                 "alp_on": float(np.dot([r["alp_on"] for r in rows], w) / w.sum()),
-                 "exhaust_rate": float(np.dot([r["exhaust_rate"] for r in rows], w) / w.sum())}
+    # BLAS dot products can accumulate in different orders on ARM and WebAssembly.
+    total = math.fsum(weights)
+    def weighted(field):
+        return math.fsum(r[field] * w for r, w in zip(rows, weights, strict=True)) / total
+
+    statewide = {"alp_lnp": weighted("alp_2pp"), "alp_on": weighted("alp_on"),
+                 "exhaust_rate": weighted("exhaust_rate")}
     return rows, statewide
 
 
