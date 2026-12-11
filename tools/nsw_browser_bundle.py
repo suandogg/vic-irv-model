@@ -17,7 +17,7 @@ PYTHON = (3, 13)
 # retains its full loaders, trial options and forecast entry points.
 MODEL = """
 from __future__ import annotations
-import pandas as pd
+from SRC import nsw_browser_columns as pd
 from SRC.constants import PARTIES
 from SRC.legacy_primary_model import (apply_on_primary_donor_geography,
     apply_seat_primary_adjustments, build_corrected_primary_table,
@@ -150,6 +150,10 @@ def build_browser_zip(root):
     model_nodes = ast.parse(MODEL).body + ast.parse(
         "\n".join(f"{key} = {getattr(model, key)!r}" for key in constants)
     ).body + selected((src / "nsw_model.py").read_text(), ["project_primaries", "count_projected_seats"])
+    # The browser never returns sheet diagnostics.
+    for node in ast.walk(ast.Module(body=model_nodes, type_ignores=[])):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "apply_seat_primary_adjustments":
+            node.keywords.append(ast.keyword(arg="collect_diagnostics", value=ast.Constant(False)))
     # Type annotations are postponed, so the omitted raw evidence loader is
     # unnecessary in the shipped count module.
     opv_nodes = ast.parse("from __future__ import annotations\nfrom SRC.constants import PARTIES\ndef shock_flows(flows, origin, shocks): return flows").body
@@ -167,7 +171,10 @@ def build_browser_zip(root):
         "SRC/nsw_opv": opv_nodes,
         "SRC/nsw_web": web_nodes,
     }
-    modules["SRC/legacy_primary_model"] = ast.parse((src / "legacy_primary_model.py").read_text()).body
+    modules["SRC/nsw_browser_columns"] = ast.parse((root / "tools/nsw_browser_columns.py").read_text()).body
+    legacy = (src / "legacy_primary_model.py").read_text().replace(
+        "import pandas as pd", "from SRC import nsw_browser_columns as pd")
+    modules["SRC/legacy_primary_model"] = ast.parse(legacy).body
     for module, function in (("low_base_taper", "tapered_primary"), ("oth_scaling", "scaled_primary")):
         modules[f"SRC/{module}"] = ast.parse("import numpy as np").body + selected(
             (src / f"{module}.py").read_text(), [function]

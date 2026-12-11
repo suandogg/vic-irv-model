@@ -169,3 +169,7 @@ pointing at the release inputs to compare the December defaults and 20 scenarios
 three Python hash seeds. Cross-platform library equality is a separate browser check.
 The calculator adapter uses math.fsum for the same formal-vote weighted averages
 on native and WebAssembly builds, avoiding platform-dependent BLAS reduction order.
+The compiled browser path uses tools/nsw_browser_columns.py for the small subset of
+column operations used by the count. Its NumPy matrices retain native column-major
+layout. Only the browser omits unused adjustment diagnostics. The bundle gate compares
+29 complete outputs exactly, with 1e-12 used only for comparison to frozen release data.

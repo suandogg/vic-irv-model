@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-import pandas as pd
+from SRC import nsw_browser_columns as pd
 
 from SRC.constants import PARTIES
 from SRC.nsw_opv import district_key

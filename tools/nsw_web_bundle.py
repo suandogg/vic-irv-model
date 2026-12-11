@@ -178,7 +178,8 @@ def main():
     (out / "model.zip").write_bytes(zip_bytes)
     (out / "aggregate.json").write_text(json.dumps(agg, separators=(",", ":")) + "\n")
     (out / "election-baselines.json").write_text(json.dumps(baselines(release), indent=1) + "\n")
-    manifest = {"release_id": release.name, "model_commit": m.get("model_commit"), "model_dirty": m.get("model_dirty"),
+    manifest = {"browser_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+                "browser_packages": ["numpy"], "release_id": release.name, "model_commit": m.get("model_commit"), "model_dirty": m.get("model_dirty"),
                 "engine_hash": m.get("engine_hash"), "model_zip_sha256": sha(zip_bytes), "model_zip_files": names,
                 "targets": m["targets"], "simulations": m["settings"]["SIMULATIONS"],
                 "polling_origin": m.get("polling_origin"), "status": m.get("status"), "label": m.get("label"),
