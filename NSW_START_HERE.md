@@ -157,3 +157,13 @@ Separate NSW checkout (decision NSW-D2). Cloned from `codex/october-testing-2026
 Candidate fields, 2027 nominations, upper house.
 
 Tests: `PYTHONHASHSEED=0 python -B -m unittest discover -s TestsNSW`
+
+## Reproducible central counts (11 December 2026)
+Iterate over party sets in PARTIES order, followed by EXH for exhausted ballots.
+This includes the active donor list in legacy_primary_model, the NSW prior, evidence
+and conditional flows, and the browser lookup of the trimmed transfer tables.
+Hash order previously changed the last bits of floating-point sums. No parameters,
+preferences or modelling assumptions changed. The original 10,000 draws remain frozen.
+Run python3 -B -m unittest TestsNSW.test_nsw_determinism with NSW_SHEET_OVERLAY_DIR
+pointing at the release inputs to compare the December defaults and 20 scenarios under
+three Python hash seeds. Cross-platform library equality is a separate browser check.

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from SRC.constants import PARTIES
 from SRC.nsw_opv import district_key
 from SRC.nsw_web import central, check_payload
 
@@ -21,7 +22,7 @@ class PreferenceFlows:
         destinations = sorted(alive_after)
         key = "+".join((origin, holder, *destinations))
         shares = dict(zip([*destinations, "EXH"], self.table[district_key(district)][key], strict=True))
-        return {party: shares[party] for party in [*alive_after, "EXH"]}, "", 0, 0
+        return {party: shares[party] for party in [*sorted(alive_after, key=PARTIES.index), "EXH"]}, "", 0, 0
 
 
 def calculate(payload):

@@ -405,7 +405,7 @@ def apply_on_primary_donor_geography(
             for p in non_on
         }
         actual = {p: 0.0 for p in non_on}
-        active = set(non_on)
+        active = non_on.copy()  # Keep PARTIES order for floating-point accumulation.
         while remaining > 1e-12 and active:
             weight_total = sum(weights[p] for p in active)
             shares = (
@@ -423,7 +423,7 @@ def apply_on_primary_donor_geography(
                 if available[party] <= 1e-12:
                     exhausted.append(party)
             remaining -= moved
-            active.difference_update(exhausted)
+            active = [p for p in active if p not in exhausted]
             if moved <= 1e-15:
                 break
         for party in non_on:

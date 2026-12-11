@@ -70,7 +70,7 @@ class OnFinalPairPrior:
         prior = self.table.get((frozenset(alive_after), origin, self.seat_types.get(district_key(district))))
         if not prior:
             return flows, False
-        alive = list(alive_after)
+        alive = sorted(alive_after, key=PARTIES.index)
         exh = flows.get(EXH, 0.0)
         cont = sum(flows.get(x, 0.0) for x in alive)
         ptot = sum(prior.get(x, 0.0) for x in alive)
@@ -118,7 +118,7 @@ class BallotEvidence:
     def _counts(self, districts, origin, alive):
         """Counts of origin ballots by destination (alive cat or EXH)."""
         alive = frozenset(alive)
-        out = {c: 0.0 for c in alive}
+        out = {c: 0.0 for c in sorted(alive, key=PARTIES.index)}
         out[EXH] = 0.0
         n = 0.0
         for d in districts:
@@ -150,7 +150,7 @@ class BallotEvidence:
         def share(counts_d, counts_p):
             dests = set(counts_p) | (set(counts_d) if counts_d else set())
             res = {}
-            for x in dests:
+            for x in sorted(dests, key=(*PARTIES, EXH).index):
                 p = counts_p.get(x, 0.0) / nb_p if nb_p else 0.0
                 if counts_d is not None and nb_d > 0:
                     w = nb_d / (nb_d + self.shrinkage_k)
@@ -166,6 +166,7 @@ class BallotEvidence:
     def conditional_flow(self, district, origin, holder, alive_after):
         """Shares of an origin parcel held by `holder` moving to each of
         alive_after and EXH when `holder` is excluded."""
+        alive_after = sorted(alive_after, key=PARTIES.index)
         alive_before = set(alive_after) | {holder}
         before, after, nb_p, nb_d = self.state_pair(
             district, origin, alive_before, alive_after
@@ -175,12 +176,12 @@ class BallotEvidence:
         if held > 1e-12:
             flows = {
                 x: max(after.get(x, 0.0) - before.get(x, 0.0), 0.0) / held
-                for x in list(alive_after) + [EXH]
+                for x in alive_after + [EXH]
             }
         else:
             # No 2023 ballots of this origin reached the holder: use the
             # unconditional destination split for the new alive set.
-            flows = {x: after.get(x, 0.0) for x in list(alive_after) + [EXH]}
+            flows = {x: after.get(x, 0.0) for x in alive_after + [EXH]}
             basis += " (unconditional)"
         total = sum(flows.values())
         if total <= 0:
@@ -235,7 +236,7 @@ def run_count(district, district_votes, evidence: BallotEvidence,
     exhausted = {o: 0.0 for o in PARTIES}
     alive = [p for p in PARTIES if votes0[p] > 0]
     if keep:
-        for p in keep:
+        for p in sorted(keep, key=PARTIES.index):
             if p not in alive:
                 alive.append(p)
     totals = lambda: {h: sum(parcels[h].values()) for h in PARTIES}

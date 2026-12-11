@@ -182,7 +182,7 @@ def project_primaries(inputs: pd.DataFrame, targets: dict[str, float],
     if on_donor_strength > 0:
         # Same order as the Victorian primary_pipeline: OTH depletion of the source
         # matrix at the scenario ON level, then donor geography, then seat adjustments.
-        tot = sum(float(v) for v in targets.values())
+        tot = sum(float(targets[p]) for p in PARTIES)
         on_level = float(targets["ON"]) / tot * 100 if tot else 0.0
         pp = load_primary_params()  # read per call so a sheet refresh takes effect
         matrix = deplete_on_primary_source_matrix(
